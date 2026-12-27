@@ -4,12 +4,14 @@ Panel w przeglądarce, który czyta dane z gry Star Citizen (Alpha 5.0 lub nowsz
 
 ## Uruchomienie
 
-Potrzebujesz Windows 10 lub 11 i [Node.js](https://nodejs.org) 22 lub nowszego. Projekt nie ma innych zależności.
+Potrzebujesz Windows 10 lub 11. Node.js jest w instalatorze.
 
-1. Pobierz [najnowszą paczkę ZIP](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Centrum-dowodzenia-Star-Citizen.zip), rozpakuj ją i kliknij dwa razy `centrum-lokalne/Uruchom centrum.cmd` (albo wpisz `node centrum-lokalne/serwer.mjs`).
-2. Panel działa pod adresem http://127.0.0.1:8787.
+1. Pobierz [instalator](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Centrum-dowodzenia-Star-Citizen.msi) i kliknij go dwa razy. Nie wymaga uprawnień administratora. Nie jest podpisany, więc Windows może ostrzec: wybierz „Więcej informacji”, potem „Uruchom mimo to”.
+2. Panel otworzy się sam pod adresem http://127.0.0.1:8787. Później uruchamia go ikona „Centrum dowodzenia Star Citizen” na pulpicie.
 3. W grze otwórz Options → Comms, FOIP, VR & Head Tracking i ustaw Game Telemetry na Yes. Local Services Access zostaw na Local Only.
 4. Skopiuj hasło przyciskiem Game Telemetry Passphrase i wklej je w panelu.
+
+Masz już Node.js 22 lub nowszy? Możesz użyć [paczki ZIP](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Centrum-dowodzenia-Star-Citizen.zip): rozpakuj ją i uruchom `centrum-lokalne/Uruchom centrum.cmd` (albo wpisz `node centrum-lokalne/serwer.mjs`).
 
 Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 
@@ -22,12 +24,17 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 | `centrum-lokalne/serwer.mjs` | lokalny serwer; czyta telemetrię gry z `127.0.0.1:2942` |
 | `centrum-lokalne/dziennik-gry.mjs` | czyta `Game.log` i jego kopie |
 | `centrum-lokalne/automat.mjs` | zamienia zmiany salda i wpisy z logu na zakupy, sprzedaże i zlecenia |
+| `centrum-lokalne/zasoby.js` | zakładka „Handel”: zasoby, średnie ceny, spread i własna trasa z wieloma przystankami |
+| `centrum-lokalne/statystyki.js` | zakładka „Statystyki”: zysk, średnie ceny, stacje i transakcje dla każdego towaru |
+| `centrum-lokalne/plan.mjs` | liczy własną trasę i odhacza jej kroki na podstawie dziennika |
+| `centrum-lokalne/kiosk.mjs`, `kiosk.ps1` | opcjonalny odczyt zapasu z kiosku: zrzut okna gry, rozpoznanie tekstu przez Windows, skasowanie zrzutu; domyślnie wyłączony |
 | `centrum-lokalne/trasy.mjs` | liczy trasy z cen UEX |
 | `centrum-lokalne/sctt.mjs` | ceny i zapasy z SC Trade Tools |
 | `centrum-lokalne/paliwo.mjs` | paliwo kwantowe |
 | `centrum-lokalne/statki.mjs` | katalog i szczegóły statków |
 | `centrum-lokalne/lokalne.js` | dokłada do strony dane na żywo |
-| `centrum-lokalne/handel.js` | zakładka „Handel”: obecna trasa, potencjalne trasy, statystyki |
+| `centrum-lokalne/jezyk.mjs`, `jezyk.js`, `en.json` | wersja angielska: słownik i przełącznik PL/EN; nowy tekst w kodzie wymaga wpisu w `en.json` |
+| `centrum-lokalne/handel.js` | zakładka „Handel old”: stała trasa, skoki, potencjalne trasy, statystyki |
 | `centrum-lokalne/zakladki.js` | zakładki „Postać” i „Hangar” |
 | `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
 
@@ -43,4 +50,4 @@ To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.
 
 ## Nowe wydanie
 
-Wypchnięcie znacznika `v*` (np. `v2026.12.23`) uruchamia `.github/workflows/release.yml`, które buduje ZIP i publikuje go w Releases.
+Instalator MSI powstaje na komputerze z Windows. Przed wydaniem trzeba go wypchnąć na tymczasową gałąź `instalator`, a jego sumę SHA-256 zapisać w `instalator.sha256`. Wypchnięcie znacznika `v*` (np. `v2026.12.23`) uruchamia `.github/workflows/release.yml`, które buduje ZIP, sprawdza instalator, publikuje oba pliki w Releases i usuwa tymczasową gałąź.

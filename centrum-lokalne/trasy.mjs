@@ -62,7 +62,7 @@ export function trasy(dir){
     const T={},C={};
     for(const x of t)if(x.type==='commodity'&&x.is_available_live&&!x.is_player_owned)T[x.id]={id:x.id,n:znak(x),pelna:x.space_station_name||x.city_name||x.outpost_name||x.displayname||x.name,sys:x.star_system_name,pl:x.planet_name||x.orbit_name||'',auto:!!x.is_auto_load,st:!!x.space_station_name,rodz:x.space_station_name?'st':x.city_name?'mi':'pl',
       nazwy:[...new Set([x.space_station_name,x.city_name,x.outpost_name,znak(x)].filter(s=>s&&s.length>3))]};
-    for(const x of c)C[x.id]={n:x.name,zle:!!(x.is_illegal||x.is_volatile_qt||x.is_volatile_time||x.is_buggy)};
+    for(const x of c)C[x.id]={n:x.name,zle:!!(x.is_illegal||x.is_volatile_qt||x.is_volatile_time||x.is_buggy),il:!!x.is_illegal,rodz:x.kind||''};
     d={v:4,at:Date.now(),T,C,P:p.filter(x=>T[x.id_terminal]&&C[x.id_commodity]).map(x=>({c:x.id_commodity,t:x.id_terminal,k:+x.price_buy||0,s:+x.price_sell||0,z:+x.scu_buy||0,m:+x.scu_sell_stock||0,p:+x.scu_sell||0,ss:+x.status_sell||0,r:String(x.container_sizes||'1').split(',').map(Number).filter(Boolean),at:x.date_modified*1e3}))};
     d.zr2={...drugie.naloz(d),blad:b2,at:drugie.at};
     fs.writeFileSync(F+'.tmp',JSON.stringify(d));fs.renameSync(F+'.tmp',F);
@@ -224,6 +224,6 @@ export function trasy(dir){
     }
     return nowe||popyt?{next,nowe}:null;
   }
-  return {swieze,zSctt,kupiecDla,policz,zapasOk:(t,c,zap,moje={},statek=RAFT)=>{const p=d?.P.find(p=>p.t===t&&p.c===c);return !p||zapas(p,moje)>=prog(zap,statek)},stacjaPoCenie:(c,cena,kup)=>{ // jedyna stacja, która ma ten towar w tej cenie
+  return {get dane(){return d},dyst:(a,b)=>odl[klucz(a,b)]??null,get wzor(){return odl[klucz(54,48)]},zmierz:ids=>zmierz(ids.filter(i=>!odl['t'+i])),zmierzone:id=>!!odl['t'+id],swieze,zSctt,kupiecDla,policz,zapasOk:(t,c,zap,moje={},statek=RAFT)=>{const p=d?.P.find(p=>p.t===t&&p.c===c);return !p||zapas(p,moje)>=prog(zap,statek)},stacjaPoCenie:(c,cena,kup)=>{ // jedyna stacja, która ma ten towar w tej cenie
     const w=d?[...new Set(d.P.filter(p=>nrm(d.C[p.c].n)===nrm(c)&&(kup?p.k:p.s)&&Math.abs((kup?p.k:p.s)/cena-1)<.002).map(p=>d.T[p.t].n))]:[];return w.length===1?w[0]:null},dozwolony:(id,cel='stacje')=>!d||!d.T[id]||pasuje(d.T[id],cel),nazwa:id=>d?.T[id]?.n,skoki,najlepsze,stacja,lista,wlasne,wybierz,uzupelnij,get zr2(){return d?.zr2||null},get at(){return d?.at||0},get mierzy(){return mierzy}};
 }

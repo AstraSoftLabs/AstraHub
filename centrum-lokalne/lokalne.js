@@ -1,8 +1,8 @@
 // Dodatek do centrum-dowodzenia.html w wersji lokalnej: zapis na dysku i dane na żywo z gry.
 {
-window.centrumLokal={get docs(){return docs},get live(){return off?{status:'off'}:live},get stan(){return stan},get log(){return glog},get H(){return H},api:(u,b)=>api(u,b),put:o=>batch(o),wczytaj:()=>load(),odswiez:null};
-let stan=null,glog=null,docs={},rev=0,subs=[],H=null,live={status:'laczy'},off=false,auto=false,askId='';
-const api=async(u,b)=>{const r=await fetch(u,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw Error(j.error||'błąd');return j};
+window.centrumLokal={get docs(){return docs},get live(){return off?{status:'off'}:live},get kiosk(){return kio},get cargo(){return car},get stan(){return stan},get log(){return glog},get H(){return H},api:(u,b)=>api(u,b),put:o=>batch(o),wczytaj:()=>load(),odswiez:null};
+let stan=null,glog=null,docs={},rev=0,subs=[],H=null,live={status:'laczy'},kio=null,car=null,off=false,auto=false,askId='';
+const api=async(u,b)=>{const r=await fetch(u,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{});const j=await r.json();if(j?.error&&window.naJezyk)j.error=naJezyk(j.error);if(!r.ok)throw Error(j.error||'błąd');return j};
 const snap=p=>({id:p.split('/')[1],exists:p in docs,data:()=>structuredClone(docs[p]),metadata:{fromCache:false}});
 const col=c=>({docs:Object.keys(docs).filter(k=>k.startsWith(c+'/')).map(snap),metadata:{fromCache:false}});
 const fire=()=>subs.forEach(f=>f());
@@ -81,7 +81,7 @@ const zegar=new Worker('/zegar.js');zegar.onmessage=()=>{czeka=false;poll()};
 let bezZegara=false,czeka=false;zegar.onerror=()=>{bezZegara=true;if(czeka){czeka=false;setTimeout(poll,1000)}}; // starszy serwer nie zna zegar.js
 async function poll(){
   try{
-    const j=await api('/api/live');off=false;live=j.live;$('lsv').hidden=j.stara===false;auto=!!j.auto;stan=j.stan||null;glog=j.log||null;
+    const j=await api('/api/live');off=false;live=j.live;kio=j.kiosk||null;car=j.cargo||null;$('lsv').hidden=j.stara===false;auto=!!j.auto;stan=j.stan||null;glog=j.log||null;
     if(!auto)note('Zamknij czarne okno i uruchom „Uruchom centrum.cmd” jeszcze raz, żeby włączyć nową wersję.');
     if(first&&rev&&j.rev!==rev&&!H?.busy)await load();
   }catch(e){off=true}
@@ -98,11 +98,11 @@ window.centrumHook=h=>{
     try{const j=await api('/api/sctt',{});if(!j.error){await load();window.centrumLokal.poCenach?.()}
       const o=j.ost?` Ostatnie zgłoszenie graczy: ${new Date(j.ost).toLocaleString('pl-PL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}.`:'';
       note(j.error||(j.nowe?`SC Trade Tools: nowsze dane dla ${j.nowe} ofert.`:'SC Trade Tools nie ma nowszych danych niż zapisane.')+o,12e3)}
-    catch(x){note(x.message==='brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message)}$('lsctt').disabled=false});
+    catch(x){note(x.message===/*pl*/'brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message)}$('lsctt').disabled=false});
   $('lsy').addEventListener('click',async()=>{$('lsy').disabled=true;note('Porównuję dziennik z logiem gry…');
     try{const w=await api('/api/synchro',{});await load();
       note((w.dopisane||w.poprawione?`Z logu gry: dopisane transakcje ${w.dopisane}, poprawione ${w.poprawione}.`:w.ladunek?'Przeniosłem na pokład towar kupiony poza trasą.':'Dziennik zgadza się z logiem gry. Transakcje z ostatniej minuty panel dopisuje sam.')+` Na pokładzie: ${w.hold} SCU${w.c?' '+w.c:''}.`+(w.nieznane?` Bez nazwy towaru zostało: ${w.nieznane}. Spróbuj za minutę.`:''),2e4)}
-    catch(x){note(x.message==='brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message)}$('lsy').disabled=false});
+    catch(x){note(x.message===/*pl*/'brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message)}$('lsy').disabled=false});
   const odp=async q=>{try{await api('/api/odp',{q});await load();draw()}catch(x){note(x.message)}};
   $('ld').addEventListener('submit',e=>{e.preventDefault();const q=parseInt($('lq').value,10);if(q>0)odp(q)});
   $('ln0').addEventListener('click',()=>odp(null));

@@ -14,13 +14,27 @@ jobs:
           git archive --format=zip --prefix="Centrum dowodzenia Star Citizen/"
           -o Centrum-dowodzenia-Star-Citizen.zip HEAD
           INSTRUKCJA.txt centrum-dowodzenia.html panel-narzedzi.html centrum-lokalne
+      - name: Pobierz instalator z gałęzi "instalator" i sprawdź sumę
+        run: |
+          git fetch --depth=1 origin instalator
+          git show FETCH_HEAD:Centrum-dowodzenia-Star-Citizen.msi > Centrum-dowodzenia-Star-Citizen.msi
+          sha256sum -c instalator.sha256
       - name: Opublikuj
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo 'Pobierz plik **Centrum-dowodzenia-Star-Citizen.zip**, rozpakuj go i uruchom `centrum-lokalne/Uruchom centrum.cmd`.'
+            echo 'Pobierz **Centrum-dowodzenia-Star-Citizen.msi** i kliknij go dwa razy. Nic więcej nie trzeba instalować.'
             echo
-            echo 'Potrzebne: Windows 10 lub 11, Node.js 22 lub nowszy, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
+            echo 'Plik ZIP jest dla osób, które mają Node.js 22 lub nowszy. Potrzebne: Windows 10 lub 11, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
           } > opis.md
-          gh release create "$GITHUB_REF_NAME" Centrum-dowodzenia-Star-Citizen.zip --verify-tag --latest --title "Centrum dowodzenia ${GITHUB_REF_NAME#v}" --notes-file opis.md
+          gh release create "$GITHUB_REF_NAME" Centrum-dowodzenia-Star-Citizen.msi Centrum-dowodzenia-Star-Citizen.zip --verify-tag --latest --title "Centrum dowodzenia ${GITHUB_REF_NAME#v}" --notes-file opis.md
+      - name: Sprawdź opublikowane pliki i usuń gałąź tymczasową
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir kontrola
+          gh release download "$GITHUB_REF_NAME" --dir kontrola
+          (cd kontrola && sha256sum -c ../instalator.sha256)
+          cmp Centrum-dowodzenia-Star-Citizen.zip kontrola/Centrum-dowodzenia-Star-Citizen.zip
+          git push origin --delete instalator

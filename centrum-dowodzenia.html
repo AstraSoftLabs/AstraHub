@@ -213,7 +213,7 @@ const J=[
  ['Large, Pyro (Master)','ładunku nie sprawdzono',2113750,2113750,4000,5]];
 const L=[['UEX, ceny','https://uexcorp.space/','#f1cfa3'],['UEX, trasy Rafta','https://uexcorp.space/trade/routes/?id_vehicle=151&investment=1%2C000%2C000&ss_origin_68=68&ss_destination_68=68&is_monitored=1&safe_commodities=1&is_auto_load=1','#f1cfa3'],['Schaulers','https://schaulers.space/app','#f1cfa3'],['SCMDB, misje','https://scmdb.net/','#9be7ee'],['SC CargoDeck','https://sccargodeck.com/en','#ff7a59'],['Status serwerów','https://status.robertsspaceindustries.com/','#e8e0dc'],['Patch Notes','https://robertsspaceindustries.com/patch-notes','#e8e0dc']];
 
-const $=i=>document.getElementById(i), E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=i=>document.getElementById(i), E=s=>String(window.naJezyk?naJezyk(s):s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const F=n=>Math.round(n).toLocaleString('pl-PL',{useGrouping:'always'}), num=s=>{const d=String(s).replace(/\D/g,'');return d?Math.min(+d,1e12):null};
 const ZERO={bal:null,route:'stanton',step:0,hold:0,lapStart:null,lapPL:0,rep:null,rank:null,res:10000};
 let LIVE=false; // wersja lokalna: saldo i handel zapisuje serwer z telemetrii
@@ -343,12 +343,12 @@ $('step').addEventListener('submit',ev=>{
   }
   if(LIVE&&!fresh)S.expect={v:x.b?-v:v,until:now+3e5};fresh=false;
   draft={p:null,q:null};document.activeElement?.blur();
-  entry('trade',`${x.b?'Kupno':'Sprzedaż'} ${x.q} SCU ${x.c}, ${x.pl[0]}`,x.b?-v:v,prev,extra);draw();
+  entry('trade',/*pl*/`${x.b?'Kupno':'Sprzedaż'} ${x.q} SCU ${x.c}, ${x.pl[0]}`,x.b?-v:v,prev,extra);draw();
 });
 $('skip').addEventListener('click',()=>{
   const prev=core(),x=info();let extra={};
   if(S.step===2){if(S.lapStart){extra.lap={pl:S.lapPL,ms:Date.now()-S.lapStart};S.lapStart=null;S.lapPL=0}S.step=0}else S.step=2;
-  draft={p:null,q:null};entry('skip',`Pominięto zakup ${x.c}`,0,prev,extra);draw();
+  draft={p:null,q:null};entry('skip',/*pl*/`Pominięto zakup ${x.c}`,0,prev,extra);draw();
 });
 $('undo').addEventListener('click',()=>{
   const e=G.slice().sort((a,b)=>b.t-a.t)[0];if(!e)return;
@@ -368,7 +368,7 @@ $('repb').addEventListener('click',()=>open('rep','Reputacja w Red Wind',repo()?
 $('editx').addEventListener('click',()=>{$('edit').hidden=true});
 $('edit').addEventListener('submit',ev=>{
   ev.preventDefault();const v=num($('editv').value);if(v==null)return;$('edit').hidden=true;
-  if(ed==='bal'){const prev=core(),d=v-(S.bal??v);S.bal=v;if(prev.bal==null||!d)put([['state/main',S]]);else entry('fix','Korekta salda',d,prev)}
+  if(ed==='bal'){const prev=core(),d=v-(S.bal??v);S.bal=v;if(prev.bal==null||!d)put([['state/main',S]]);else entry('fix',/*pl*/'Korekta salda',d,prev)}
   if(ed==='rep'){S.rep=v;put([['state/main',S]])}
   draw();
 });
@@ -378,7 +378,7 @@ $('addl').addEventListener('submit',ev=>{
   if(S.bal==null){open('bal','Najpierw podaj saldo z gry, aUEC','');return}
   const prev=core(),rp=k==='job'?num($('lr').value):null,v=k==='exp'?-a:a;
   S.bal+=v;if(rp){if(S.rep!=null)S.rep+=rp;else S.repMin=(repo()??RK[rankI()]?.[1]??0)+rp}
-  entry(k,($('ln').value.trim()||{job:'Zlecenie Red Wind',inc:'Przychód',exp:'Wydatek'}[k])+(rp?` (+${rp} rep.)`:''),v,prev);
+  entry(k,($('ln').value.trim()||{job:/*pl*/'Zlecenie Red Wind',inc:/*pl*/'Przychód',exp:/*pl*/'Wydatek'}[k])+(rp?/*pl*/` (+${rp} rep.)`:''),v,prev);
   $('addl').reset();draw();
 });
 

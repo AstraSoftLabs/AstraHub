@@ -7,7 +7,7 @@ import path from 'node:path';
 const KLASA=/\b((?:AEGS|ANVL|ARGO|BANU|CNOU|CRUS|DRAK|ESPR|GAMA|GLSN|GREY|GRIN|KRIG|MISC|MRAI|ORIG|RSI|TMBL|VNCL|XIAN|XNAA)_\w+?)_(\d{9,})\b/g;
 const wersja=t=>t.match(/Branch: *sc-alpha-(\d+\.\d+)/)?.[1]??null;
 
-export function nowyOdczyt(){return {liczba:null,klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null}}
+export function nowyOdczyt(){return {liczba:null,klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
 // Wywoływane na początku każdego pliku: jeden plik to jedno uruchomienie gry.
 export function nowyPlik(o){o.czas+=o.do-o.od;o.od=o.do=0;o.dolaczyl=0;o.mie=null;o.sesje++}
 const pole=(l,k)=>l.match(new RegExp('\\b'+k+'\\[([^\\]]*)\\]'))?.[1];
@@ -52,6 +52,15 @@ export function czytajLinie(o,l){
     if((m=l.match(/Added notification "(.*?)(?:" \[\d+\]|\s*$)/)))powiadomienie(o,t,m[1].trim(),l.match(/MissionId: \[([0-9a-f-]{36})\]/)?.[1]?.replace(/^0{8}-.*/,''));
     return;
   }
+  if(l.includes('LoadShopInventoryData')&&(m=pole(l,'commodityName'))){ // otwarty kiosk: jedna linia na każdy towar w sprzedaży
+    const s=pole(l,'shopId')||'',n=m.replace(/^ResourceType\./,'').replace(/([a-z])([A-Z])/g,'$1 $2');
+    if(!o.kiosk||o.kiosk.s!==s||t-o.kiosk.t>1500)o.kiosk={t,s,tow:[]};o.kiosk.t=Math.max(t,o.kiosk.t);if(!o.kiosk.tow.includes(n))o.kiosk.tow.push(n);return;
+  }
+  // skrzynie na wybranym statku: zapytanie o statek, po jednej linii na towar (bez nazwy), na końcu numer tego samego statku
+  if(l.includes('Sending VehicleCargoDataRequest')){o.skrz={poj:pole(l,'vehicleEntityId'),q:[]};return}
+  if(l.includes('AddPlayerCommodityItem>')){let s=0;for(const [,b,n] of l.matchAll(/boxSize\[([\d.]+)\] \| unitAmount\[([\d.]+)\]/g))s+=b*n;if(s&&o.skrz)o.skrz.q.push(s);return}
+  if(l.includes('Selecting location with item(s)')){if(o.skrz?.poj&&pole(l,'LocationId')===o.skrz.poj)o.cargo={t,q:o.skrz.q,n:++o.poRuchu};o.skrz=null;return}
+  if(l.includes('Sending SShopCommodity'))o.poRuchu=0; // pierwsza lista po transakcji bywa jeszcze stara
   if(l.includes('Sending SShop'))return ruch(o,t,l);
   if((l.includes('CommodityTransactionResponse> Commodity Transaction Response Error')||l.includes('ShopFlowResponse'))&&(m=pole(l,'result'))&&!/^(Success|WaitingForPendingResult)$/.test(m)){
     const tow=l.includes('CommodityTransaction'),e=o.ruchy.findLast(e=>t-e.t<2e4&&!e.blad&&(tow?e.typ==='buy'||e.typ==='sell':e.typ==='item'||e.typ==='rent'));if(e)e.blad=m;return;
@@ -126,7 +135,7 @@ export function folderGry(){
 }
 
 export function dziennikGry(rozpoznaj){
-  const dir=folderGry();if(!dir)return {stan:()=>null,ruchy:()=>null,handel:()=>null};
+  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null};
   const G=path.join(dir,'Game.log');let o=nowyOdczyt(),poz=0,reszta=Buffer.alloc(0),wer=null,gotowe=false,ost=null,zmiana=true;
   async function kopie(){
     const d=path.join(dir,'logbackups');let f=[],pliki=[];try{f=await fs.promises.readdir(d)}catch{}
@@ -158,5 +167,5 @@ export function dziennikGry(rozpoznaj){
   }
   (async()=>{for(;;){await dalej();await new Promise(r=>setTimeout(r,1000))}})();
   let kiedy=0;
-  return {ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
+  return {cargo:()=>gotowe?o.cargo:null,kiosk:()=>gotowe?o.kiosk:null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
 }

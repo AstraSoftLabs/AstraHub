@@ -9,8 +9,11 @@ import {exec,execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {statki} from './statki.mjs';
 import {dziennikGry} from './dziennik-gry.mjs';
-import {krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,TRASY} from './automat.mjs';
+import {kioski} from './kiosk.mjs';
+import {poAngielsku,daneEn,czyEn} from './jezyk.mjs';
+import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,TRASY} from './automat.mjs';
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
+import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan} from './plan.mjs';
 import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny} from './trasy.mjs';
 
 const DIR=path.dirname(fileURLToPath(import.meta.url));
@@ -92,7 +95,7 @@ function frame(m){
   if(a){if(!a.con)contract=null;else if(a.con.d)contract={rev:a.con.rev,...a.con.d};else if(contract&&contract.rev!==a.con.rev)contract=null}
   live={status:'ok',gra:m.game?.state??0,
    bal:a?(a.bal??0):null, crime:a?.crime??0,
-   loc:a?.loc?{h:(a.loc.h||[]).map(l=>l.name||'').filter(Boolean),jur:a.loc.jur?.name||null,arm:!!a.loc.arm}:null,
+   loc:a?.loc?{h:zUkladem((a.loc.h||[]).map(l=>l.name||'').filter(Boolean)),jur:a.loc.jur?.name||null,arm:!!a.loc.arm}:null,
    act:a?{name:a.name||'',loco:a.loco??0,role:a.role??0,op:a.op??0,seat:a.seat||'',tox:m.act.vit?.tox??0,heart:m.act.vit?.heart??0,grav:m.act.vit?.grav??0,press:m.act.vit?.press??0,
     ...Object.fromEntries(['health','oxygen','hunger','thirst','temp'].map(k=>[k,m.act.vit?.[k]?{cur:m.act.vit[k].cur??0,max:m.act.vit[k].max??0}:null])),
     env:m.act.env?{temp:m.act.env.temp??0,rad:m.act.env.rad??0,air:!!m.act.env.air}:null}:null,
@@ -196,6 +199,15 @@ setInterval(()=>{
   try{const n=krok(db,live,pamiec,Date.now(),nazwij(logGry.ruchy()));if(n)zapisz(n);if(pamiec.synced&&!poStarcie)synchroPoStarcie()}catch(e){console.error('Automat:',e.message)}
 },500);
 
+// ---------- licznik załadunku: źródłem jest log gry, więc działa też dla towarów spoza trasy i po restarcie panelu
+setInterval(()=>{
+  try{
+    const h=logGry.handel(),S=db['state/main'];if(!h||!S)return;
+    const L=licznik(h,Date.now()),p=S.lad;if(!L||p&&p.od===L.od&&p.do===L.do&&p.buy===L.buy)return;
+    zapisz({...db,'state/main':{...S,lad:L}});
+  }catch(e){console.error('Licznik:',e.message)}
+},500);
+
 // ---------- ceny i trasy z UEX (wysyłane są wyłącznie zapytania o ceny, bez danych gracza)
 const kupiec=trasy(path.join(DATA,'uex'));
 let uexLast=0;
@@ -215,6 +227,41 @@ async function listaTras(q){
   await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
   const b=Math.min(1e10,Math.max(0,+q.get('budzet')||0)),sys=q.get('system');
   return {at:kupiec.at,zr2:kupiec.zr2,blad,licze:kupiec.mierzy,trasy:kupiec.policz({budzet:b,system:['Stanton','Pyro','Nyx'].includes(sys)?sys:null,auto:q.get('auto')!=='0',zap:db['state/main']?.zap,cel:db['state/main']?.cel,statek:statekTras(),moje:kupiec.wlasne(db),znane:Object.keys(db).filter(k=>k.startsWith('routes/')).map(k=>k.slice(7))})};
+}
+
+// ---------- Handel 2.0: oferty wszystkich zasobów i własna trasa z wieloma przystankami
+async function swiezeOferty(){
+  const at=kupiec.at;let blad=false;await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
+  const d=kupiec.dane;if(!d)return {blad,at:0,T:{},C:{},O:[],tr:[]};
+  const tr=ustal(transakcje(db,d.T,d.C),d.P);return {blad,at:d.at,zr2:d.zr2||null,T:d.T,C:d.C,tr,O:oferty(d.P,tr,kiosk.H)};
+}
+// ---------- własny odczyt zapasu z kiosku; działa dopiero po włączeniu w panelu
+const miejsce=(f,n)=>Object.defineProperty(f,'n',{value:n});
+const zwn=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'');
+const kiosk=kioski({dir:DIR,dane:DATA,...(process.env.CENTRUM_KIOSK_TEST?{obraz:()=>process.env.CENTRUM_KIOSK_TEST}:{}),otwarty:()=>logGry.kiosk(),wlaczone:()=>!!db['state/main']?.kiosk,
+  nazwy:()=>Object.values(kupiec.dane?.C||{}).map(c=>c.n),
+  gdzie(){
+    if(live.status!=='ok'||Date.now()-last>5000||!kupiec.dane)return null;
+    const d=kupiec.dane,h=live.loc?.h||[],sys=['Stanton','Pyro','Nyx'].find(s=>zwn(h[0]).includes(zwn(s))),z=sys&&kupiec.stacja(h.slice(1),sys);if(!z)return null;
+    return miejsce(n=>{const c=Object.keys(d.C).find(i=>zwn(d.C[i].n)===zwn(n)),t=c&&(z.ids.length>1?z.ids.filter(i=>d.P.some(p=>p.k&&p.t===i&&p.c==c)):z.ids);return t?.length===1?t[0]+'-'+c:null},z.n);
+  }});
+async function zasoby(){
+  const {tr,T,...w}=await swiezeOferty();
+  return {...w,ja:mojeZasoby(tr),T:Object.fromEntries(Object.values(T).map(({id,n,pelna,sys,pl,auto,rodz})=>[id,{id,n,pelna,sys,pl,auto,rodz}]))};
+}
+// aktualne cargo statku; liczone od nowa tylko po zmianie dziennika, cen albo listy skrzyń z kiosku
+let carK='',car=null;
+function mojeCargo(){const s=logGry.cargo(),k=[rev,kupiec.at,s?.t,s?.n].join();if(k!==carK){carK=k;car=cargo(db,kupiec.dane||{},s)}return car}
+async function doTrasy(){
+  await synchro().catch(()=>{});await kupiec.swieze().catch(()=>{});if(!kupiec.dane)return {error:'Nie udało się pobrać listy stacji. Spróbuj za chwilę.'};
+  const byl=db['plany/teraz']||{n:'',od:null,p:[]},p=zCargo(byl,db,kupiec.dane,logGry.cargo()),zmiana=JSON.stringify(p)!==JSON.stringify(byl);
+  if(zmiana)zapisz({...db,'plany/teraz':p});return {rev,zmiana,ile:mojeCargo().ile};
+}
+async function mojPlan(q){
+  const plan=db['plany/teraz'];if(!plan?.p?.length)return {p:[]};
+  const w=await swiezeOferty(),ids=[...new Set(plan.p.map(x=>x.t))].filter(i=>w.T[i]);kupiec.zmierz([54,...ids]);
+  const b=q.get('budzet'),S=db['state/main'];
+  return {...policzPlan(plan,{...w,dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
 }
 
 // ---------- skoki: po sprzedaży panel sam wybiera najlepszy odcinek ze stacji, na której stoi gracz
@@ -289,22 +336,27 @@ const srv=http.createServer(async(req,res)=>{
     if(!HOSTS.has(req.headers.host))return send(res,403,{error:'host'});
     const u=req.url.split('?')[0];
     if(req.method==='GET'){
+      const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/narzedzia.js"></script>');
-        return send(res,200,h,'text/html');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/narzedzia.js"></script>');
+        return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zegar.js'].includes(u))return send(res,200,fs.readFileSync(path.join(DIR,u.slice(1)),'utf8'),'text/javascript');
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
-        return send(res,200,fs.readFileSync(path.join(DIR,'narzedzia.js'),'utf8').replace('/*DANE*/',()=>p.slice(a,b)),'text/javascript');
+        const t=fs.readFileSync(path.join(DIR,'narzedzia.js'),'utf8').replace('/*DANE*/',()=>p.slice(a,b));return send(res,200,en?poAngielsku(t,'narzedzia'):t,'text/javascript');
       }
       if(u==='/centrum-lokalne/tlo.jpg'){res.writeHead(200,{'content-type':'image/jpeg','cache-control':'max-age=86400','x-content-type-options':'nosniff'});return res.end(fs.readFileSync(path.join(DIR,'tlo.jpg')))}
       if(u==='/api/statki')return send(res,200,(await flota.katalog()).map(({id,name,concept})=>({id,name,concept})));
       if(u==='/api/statek'){const s=await flota.szczegoly(new URL(req.url,URL0).searchParams.get('id'));return s?send(res,200,s):send(res,404,{error:'Nie ma tego statku w bazach.'})}
       if(u==='/api/trasy')return send(res,200,await listaTras(new URL(req.url,URL0).searchParams));
+      if(u==='/api/zasoby')return send(res,200,await zasoby());
+      if(u==='/api/statystyki')return send(res,200,historia(db,kupiec.dane||{}));
+      if(u==='/api/plan')return send(res,200,await mojPlan(new URL(req.url,URL0).searchParams));
       if(u==='/api/skoki')return send(res,200,await listaSkokow(new URL(req.url,URL0).searchParams));
       if(u==='/api/db')return send(res,200,{rev,docs:db});
-      if(u==='/api/live')return send(res,200,{stara:stara(),rev,auto:1,stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live});
+      if(u==='/api/live')return send(res,200,{stara:stara(),rev,auto:1,kiosk:kiosk.stan(),cargo:mojeCargo(),stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live});
       return send(res,404,{error:'brak'});
     }
     // zapis tylko z własnej strony panelu
@@ -312,7 +364,7 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method!=='POST'||!o||!HOSTS.has(o.replace('http://',''))||!req.headers['content-type']?.startsWith('application/json'))return send(res,403,{error:'odmowa'});
     const b=await body(req);
     if(u==='/api/db'){
-      if(!Array.isArray(b.ops)||!b.ops.every(([p,d])=>/^(state|prices|log|tasks|ships|routes)\/[\w-]{1,60}$/.test(p)&&(d===null||typeof d==='object')))return send(res,400,{error:'dane'});
+      if(!Array.isArray(b.ops)||!b.ops.every(([p,d])=>/^(state|prices|log|tasks|ships|routes|plany)\/[\w-]{1,60}$/.test(p)&&(d===null||typeof d==='object')))return send(res,400,{error:'dane'});
       if(b.rev!==rev)return send(res,409,{error:'Dane zmieniły się w międzyczasie. Wczytałem nowe, powtórz ostatnią zmianę.'});
       const next={...db};for(const [p,d] of b.ops)d===null?delete next[p]:next[p]=d;
       zapisz(next);return send(res,200,{rev});
@@ -337,6 +389,8 @@ const srv=http.createServer(async(req,res)=>{
       // obecny cel zostaje, jeśli pasuje do nowego wyboru albo ładunek już jest na pokładzie
       zapisz({...db,'state/main':{...db['state/main'],cel:b.cel,skokZ:null}});planOd=0;await plan();return send(res,200,{rev});
     }
+    if(u==='/api/kiosk'){kiosk.odNowa();zapisz({...db,'state/main':{...db['state/main'],kiosk:!!b.wl}});return send(res,200,{rev})}
+    if(u==='/api/cargo'){const w=await doTrasy();return send(res,w.error?400:200,w)}
     if(u==='/api/synchro'){const w=await synchro();return send(res,w.error?400:200,w)}
     if(u==='/api/tryb'){const w=ustawTryb(b.tryb);return send(res,w.error?400:200,w)}
     if(u==='/api/haslo'){
@@ -355,4 +409,4 @@ srv.on('error',e=>{
   if(e.code==='EADDRINUSE'){console.error(`Port ${PORT} zajmuje inny program albo poprzednie okno centrum. Zamknij je i uruchom ponownie.`);process.exit(1)}
   else{console.error(e.message);process.exit(1)}
 });
-srv.listen(PORT,'127.0.0.1',()=>{console.log(`Centrum dowodzenia: ${URL0}\nNie zamykaj tego okna podczas gry. Zamknięcie okna wyłącza panel.`);otworz()});
+srv.listen(PORT,'127.0.0.1',()=>{console.log(`Centrum dowodzenia: ${URL0}\nNie zamykaj tego okna podczas gry. Zamknięcie okna wyłącza panel.\nKeep this window open while you play. Closing it stops the panel.`);otworz()});

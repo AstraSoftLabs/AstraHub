@@ -8,7 +8,7 @@ const kiedy=t=>new Date(t).toLocaleString('pl-PL',{day:'numeric',month:'numeric'
 const last={};const set=(id,h)=>{if(last[id]!==h){last[id]=h;$(id).innerHTML=h}};
 
 const st=document.createElement('style');st.textContent=`
-#zk{padding-block:12px 0}#zk div{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line)}
+html{scroll-padding-top:76px}#sygnet{height:36px;width:auto;align-self:center;margin-right:10px}#rog{margin-left:auto;display:flex;align-items:center;align-self:center;gap:8px}#ust{display:grid;place-items:center;width:40px;min-height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;color:var(--dim)}#ust:hover{color:var(--ink);background:var(--up)}#ust svg{width:22px;height:22px;fill:currentColor;fill-rule:evenodd}.ust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--pan);padding:16px 18px;cursor:pointer}.ust b{font-size:19px}.ust small{grid-column:1;font-size:15px;line-height:1.45;color:var(--dim);font-weight:400}.ust input{appearance:none;grid-column:2;grid-row:1/3;width:52px;height:30px;margin:0;border:2px solid var(--line);border-radius:99px;background:var(--deep);cursor:pointer;position:relative}.ust input::before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .15s}.ust input:checked{background:var(--cyan);border-color:var(--cyan)}.ust input:checked::before{background:var(--dark);transform:translateX(22px)}.ust input:focus-visible{outline:3px solid var(--coral);outline-offset:3px}#jez{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}#jez button{border:0;border-radius:0;background:none;color:var(--dim);min-height:34px;padding:4px 12px;font-size:15px;font-weight:600}#jez button[aria-pressed=true]{background:var(--cyan);color:var(--dark)}#jez button:focus-visible{outline:3px solid var(--coral);outline-offset:-3px}#zk{position:sticky;top:0;z-index:4;padding:12px 0 0;background:#080e20;box-shadow:0 6px 18px #0006}#zk#zk>div{max-width:none;margin:0;padding-inline:clamp(12px,1.6vw,22px)}#zk div{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line)}
 #zk a{padding:10px 18px;min-height:46px;color:var(--dim);text-decoration:none;font-weight:600;border-radius:4px 4px 0 0}
 #zk a[aria-current]{background:var(--ink);color:var(--dark)}#zk i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--coral);margin-left:8px}
 body:not([data-tab=handel])>.band:not(.zk){display:none}
@@ -36,8 +36,9 @@ document.head.append(st);
 
 const mk=(cls,html,id)=>{const s=document.createElement('section');s.className='band zk '+cls;if(id)s.id=id;s.innerHTML='<div>'+html+'</div>';return s};
 const nav=document.createElement('nav');nav.className='band zk';nav.id='zk';nav.setAttribute('aria-label','Zakładki');
-nav.innerHTML='<div><a href="#handel">Handel</a><a href="#postac">Postać</a><a href="#hangar">Hangar<span id="zn"></span></a><a href="#narzedzia">Narzędzia</a></div>';
+nav.innerHTML='<div><svg id="sygnet" viewBox="126 171 545 367" role="img" aria-label="AstraSoft"><title>AstraSoft</title><path fill="#7fe3ec" d="M132 532L199 411 270 378 186 532ZM204 532L312 335 386 297 258 532ZM276 532L427 253 503 213 330 532Z"/><path fill="#fff4ef" fill-rule="evenodd" d="M348 532L541 177 665 532H591L568 464H442L407 532ZM469 412H551L519 320Z"/></svg><a href="#handel">Handel</a><a href="#statystyki">Statystyki</a><a href="#postac">Postać</a><a href="#hangar">Hangar<span id="zn"></span></a><a href="#narzedzia">Narzędzia</a><a href="#handel-old">Handel old</a><span id="rog"><span id="jez" role="group" aria-label="Język panelu"><button type="button" data-jezyk="pl" title="Polski">PL</button><button type="button" data-jezyk="en" title="English">EN</button></span><button type="button" id="ust" title="Ustawienia" aria-label="Ustawienia" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 5.0L10.6 2.1L13.4 2.1L13.6 5.0L15.8 5.9L18.0 4.0L20.0 6.0L18.1 8.2L19.0 10.4L21.9 10.6L21.9 13.4L19.0 13.6L18.1 15.8L20.0 18.0L18.0 20.0L15.8 18.1L13.6 19.0L13.4 21.9L10.6 21.9L10.4 19.0L8.2 18.1L6.0 20.0L4.0 18.0L5.9 15.8L5.0 13.6L2.1 13.4L2.1 10.6L5.0 10.4L5.9 8.2L4.0 6.0L6.0 4.0L8.2 5.9ZM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z"/></svg></button></span></div>';
 $('msg').after(nav);
+for(const b of nav.querySelectorAll('[data-jezyk]'))b.setAttribute('aria-pressed',(b.dataset.jezyk==='en')===!!window.naJezyk);
 const skaf='<svg viewBox="0 0 220 210" aria-hidden="true"><path d="M20 210q0-62 58-72h64q58 10 58 72Z" fill="#e9d5cf"/><path d="M142 138q58 10 58 72h-62q18-36 4-72Z" fill="#a98792"/><path d="M74 210v-34h72v34Z" fill="#ff7a59"/><path d="M86 188h48v8H86Z" fill="#0a0f1f"/><rect x="72" y="122" width="76" height="24" rx="10" fill="#34456f"/><path d="M50 76q0-62 60-62t60 62q0 54-60 54T50 76Z" fill="#fff4ef"/><path d="M134 18q36 14 36 58 0 40-34 50 18-52-2-108Z" fill="#8fa0c8"/><path d="M66 74q0-32 44-32t44 32q0 34-44 34T66 74Z" fill="#1d0712"/><path d="M74 72q0-22 32-24-18 14-16 48-16-6-16-24Z" fill="#9be7ee"/></svg>';
 const wst=[
  mk('p1',`<div class="hero"><div><h1 id="pn">Postać</h1><p id="pp" class="dim" style="margin-top:10px;font-size:18px"></p><dl class="dane" id="pf"></dl></div>${skaf}</div>`),
@@ -64,9 +65,18 @@ $('repb').addEventListener('click',()=>$('repb').after($('edit')),true);
 $('balb').addEventListener('click',()=>document.querySelector('.figs').after($('edit')),true);
 $('addl').addEventListener('submit',()=>$('addl').after($('edit')),true);
 
-const TABS=['handel','postac','hangar','narzedzia'];
-const tab=()=>{const h=location.hash.slice(1),t=TABS.includes(h)?h:'handel';document.body.dataset.tab=t;nav.querySelectorAll('a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
+// #handel to nowy handel (zasoby); poprzedni zostaje pod #handel-old i nadal nazywa się w kodzie „handel”
+const TABS={handel:'zasoby',statystyki:'statystyki',postac:'postac',hangar:'hangar',narzedzia:'narzedzia','handel-old':'handel'};
+// wszystko poza nowym handlem i statystykami jest na razie eksperymentalne i ukryte, dopóki gracz tego nie włączy w ustawieniach
+const GOT=['handel',/*pl*/'statystyki'];const EKS='centrum-eksperymenty';let eks=false;try{eks=localStorage.getItem(EKS)==='1'}catch{}
+const tab=()=>{const h=location.hash.slice(1),t=TABS[h]&&(eks||GOT.includes(h))?h:'handel';if(TABS[h]&&t!==h)history.replaceState(null,'','#handel');nav.querySelectorAll('a').forEach(a=>{a.hidden=!eks&&!GOT.includes(a.hash.slice(1))});document.body.dataset.tab=TABS[t];nav.querySelectorAll('a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
 addEventListener('hashchange',tab);tab();
+const du=document.createElement('dialog');du.id='ustaw';du.className='szuf p';du.style.setProperty('--w','520px');du.setAttribute('aria-labelledby','ustaw-h');
+du.innerHTML='<div><header><h2 id="ustaw-h">Ustawienia</h2><button type="button" data-zam>Zamknij</button></header><label class="ust"><b>Funkcje eksperymentalne</b><input type="checkbox" role="switch" id="uek" aria-describedby="uekd"><small id="uekd">Pokazuje zakładki Postać, Hangar, Narzędzia i Handel old. Są jeszcze dopracowywane, więc mogą się zmieniać i działać niedokładnie. Dane zbierają się także wtedy, gdy zakładki są ukryte.</small></label></div>';
+document.body.append(du);$('uek').checked=eks;
+$('ust').addEventListener('click',()=>du.showModal());
+du.addEventListener('click',e=>{if(e.target===du||'zam' in e.target.dataset)du.close()});
+$('uek').addEventListener('change',e=>{eks=e.target.checked;try{localStorage.setItem(EKS,eks?'1':'0')}catch{}tab()});
 
 // ---------- postać
 const dl=a=>a.filter(Boolean).map(([k,v])=>`<div><dt>${E(k)}</dt><dd>${E(v)}</dd></div>`).join('');
@@ -105,7 +115,7 @@ function zlogu(){
   set('lwy',`Statki, wynajmy i wyposażenie razem: <b>${N(g.wydane)}</b> aUEC`);
   tabela('lza','<th>Kiedy</th><th>Co</th><th class="r">Kwota</th>',g.zakupy.map(z=>`<tr><td>${kiedy(z.t)}</td><td>${E([TY[z.typ],z.x].filter(Boolean).join(': '))}${z.typ==='buy'||z.typ==='sell'?`, ${N(z.q)} SCU`:z.q>1?' × '+z.q:''}<br><span class="dim">${E(z.sklep)}</span></td><td class="r">${z.typ==='sell'?'+':'−'}${N(z.kw)}</td></tr>`),6);
   set('lw',g.stroj.length?'<ul class="list">'+g.stroj.map(s=>`<li><span class="dim" style="flex:0 0 125px">${PORTY[s.p]||(/^medPen|^oxyPen/.test(s.p)?'Apteczka':/^utility/.test(s.p)?'Narzędzie':'Inne')}</span><span>${E(s.x)}</span></li>`).join('')+'</ul><p class="dim" style="margin-top:8px">Ostatnio założone. Zdjęte rzeczy mogą tu jeszcze zostać.</p>':'<p class="dim">Pojawi się po wejściu do gry.</p>');
-  set('lz',g.zdarzenia.length?'<ul class="list">'+g.zdarzenia.slice(0,10).map(z=>`<li><span class="dim" style="flex:0 0 105px">${kiedy(z.t)}</span><span>${E(z.n)}${z.x?': '+E(z.n==='Grzywna'?N(z.x)+' aUEC':PRZEW[z.x]||z.x):''}</span></li>`).join('')+'</ul>':'<p class="dim">Brak zdarzeń.</p>');
+  set('lz',g.zdarzenia.length?'<ul class="list">'+g.zdarzenia.slice(0,10).map(z=>`<li><span class="dim" style="flex:0 0 105px">${kiedy(z.t)}</span><span>${E(z.n)}${z.x?': '+E(z.n===/*pl*/'Grzywna'?N(z.x)+' aUEC':PRZEW[z.x]||z.x):''}</span></li>`).join('')+'</ul>':'<p class="dim">Brak zdarzeń.</p>');
   $('lsh').textContent='Twoja gra'+(g.wersja?' w '+g.wersja:'');
   set('lst',dl([['Czas w grze',czasGry(g.czas)],['Uruchomienia gry',g.sesje],['Skoki kwantowe',g.skoki],['Zgłoszenia statku do ubezpieczenia',g.zgloszenia]]));
 }

@@ -1,5 +1,5 @@
 ﻿CENTRUM DOWODZENIA STAR CITIZEN
-Wersja z 23.12.2026, dla Star Citizen Alpha 5.0
+Wersja z 27.12.2026, dla Star Citizen Alpha 5.0
 
 Panel w przeglądarce, który czyta dane z gry i pomaga w handlu:
 proponuje trasy, liczy zysk, pilnuje paliwa, odlicza lot i załadunek.
@@ -7,18 +7,22 @@ Tylko czyta dane. Niczego w grze nie klika i nie zmienia.
 
 CZEGO POTRZEBUJESZ
 - Windows 10 lub 11 i Star Citizen Alpha 5.0 lub nowsza
-- Node.js 22 lub nowszy (darmowy): https://nodejs.org  (przycisk z wersją LTS)
 - internet, żeby pobrać ceny towarów
 
-PIERWSZE URUCHOMIENIE
-1. Rozpakuj cały plik ZIP do zwykłego folderu, np. Dokumenty.
-   Nie uruchamiaj panelu z wnętrza ZIP-a.
-2. Zainstaluj Node.js, jeśli go nie masz.
-3. Otwórz folder "centrum-lokalne" i kliknij dwa razy "Uruchom centrum.cmd".
-   Windows może ostrzec przed plikiem z internetu. To zwykłe pliki tekstowe,
-   możesz je najpierw obejrzeć w Notatniku.
-4. Panel otworzy się w przeglądarce: http://127.0.0.1:8787
-   Czarne okno zostaw otwarte. Jego zamknięcie wyłącza panel.
+INSTALACJA
+1. Kliknij dwa razy "Centrum-dowodzenia-Star-Citizen.msi". Nic więcej nie
+   trzeba instalować i nie są potrzebne uprawnienia administratora.
+2. Windows może pokazać niebieskie okno "System Windows ochronił ten komputer",
+   bo instalator nie ma płatnego podpisu. Jeśli plik masz z zaufanego miejsca,
+   kliknij "Więcej informacji", a potem "Uruchom mimo to".
+3. Po instalacji panel sam otworzy się w przeglądarce: http://127.0.0.1:8787
+
+URUCHAMIANIE
+- Kliknij ikonę "Centrum dowodzenia Star Citizen" na pulpicie albo w menu Start.
+- Na pasku zadań pojawi się zminimalizowane czarne okno. To działający panel.
+  Jego zamknięcie wyłącza panel.
+- Nowsza wersja: po prostu uruchom nowy instalator. Twoje dane zostaną.
+- Odinstalowanie: Ustawienia Windows, Aplikacje, Zainstalowane aplikacje.
 
 POŁĄCZENIE Z GRĄ
 1. W grze otwórz Options, Comms, FOIP, VR & Head Tracking i przewiń na koniec.
@@ -30,22 +34,48 @@ Pierwszy raz panel czeka też na saldo z gry. Pojawi się samo po połączeniu.
 CO WARTO WIEDZIEĆ
 - Na początku trasy są liczone dla statku Argo RAFT (192 SCU). Dodaj swój
   statek w zakładce Hangar, a potem wybierz go w zakładce Handel, w polu
-  "Statek do tras". Ładownia i rozmiar skrzyń pochodzą z bazy statków.
+  "Statek". Ładownia i rozmiar skrzyń pochodzą z bazy statków.
+- Handel zaczyna się od zasobu: wybierz go z listy, zobacz średnie ceny, spread
+  i stacje, a potem przyciskami "+ Kup" i "+ Sprzedaj" ułóż własną trasę.
+  Na trasie może być wiele zasobów i przystanków. Po kliknięciu "Zacznij
+  trasę" zakupy i sprzedaże z gry same odhaczają kroki.
+- Panel uczy się z Twoich transakcji: poprawia nimi ceny na stacjach
+  i pokazuje, ile zarabiasz na każdym zasobie.
+- Przycisk "Odczyt kiosku" w zakładce Handel (na początku wyłączony): gdy
+  otworzysz kiosk z towarami, panel robi zrzut okna gry, odczytuje z niego
+  zapas i od razu kasuje zrzut. Nic nie jest wysyłane. Działa tylko w Windows
+  i tylko gdy gra jest aktywnym oknem.
+- Język zmienisz w prawym górnym rogu: PL albo EN.
+  You can switch the panel to English in the top right corner (EN).
+- Zakładka Statystyki pokazuje dla każdego towaru zysk, średnie ceny, stacje
+  i transakcje.
+- Nad trasą widać cargo statku. „Sync cargo” dodaje je do trasy jako już kupione.
+- Zębatka w prawym górnym rogu otwiera ustawienia. Po włączeniu funkcji
+  eksperymentalnych zobaczysz też zakładki Postać, Hangar, Narzędzia i Handel old
+  (poprzedni handel: stała trasa, skoki, statystyki).
 - Ceny i zapasy pochodzą od graczy (UEX i SC Trade Tools), więc mogą być
   nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
 - Handlowałeś przy wyłączonym panelu? Transakcje dopiszą się same z logu gry
-  po ponownym uruchomieniu. Możesz też kliknąć "Synchronizuj transakcje".
+  po ponownym uruchomieniu. Możesz też kliknąć "Synchronizuj transakcje"
+  (zakładka Handel, "Szczegóły gry").
 - Ceny odświeżają się same co godzinę z UEX i SC Trade Tools. Możesz też pobrać
-  je przyciskami na górze zakładki Handel.
-- Sygnał na koniec odliczania włączysz przyciskiem pod licznikiem.
+  je przyciskiem "Odśwież ceny" w zakładce Handel.
+- Sygnał na koniec odliczania włączysz przyciskiem pod licznikiem
+  w zakładce Handel old.
 - Twoje saldo, dziennik i hasło zostają na tym komputerze, w folderze
   "centrum-lokalne\dane". Nie wysyłaj nikomu tego folderu.
-- Żeby mieć skrót: prawym przyciskiem na "Uruchom centrum.cmd",
-  Wyślij do, Pulpit.
+  Po instalacji z pliku MSI leży on w:
+  %LOCALAPPDATA%\Programs\Centrum dowodzenia Star Citizen
+  Odinstalowanie go nie usuwa. Jeśli nie chcesz tych danych, skasuj folder sam.
 
 GDY COŚ NIE DZIAŁA
-- "Brakuje programu Node.js": zainstaluj go i uruchom panel ponownie.
+- Panel się nie otwiera: kliknij ikonę jeszcze raz. Jeśli to nie pomoże, otwórz
+  czarne okno z paska zadań, tam jest opisany powód.
 - "Czekam na grę": sprawdź, czy gra działa i Game Telemetry jest na Yes.
 - "Hasło nie pasuje": skopiuj hasło z gry jeszcze raz.
+
+WERSJA ZIP (dla osób, które mają Node.js 22 lub nowszy)
+Rozpakuj cały ZIP do zwykłego folderu i uruchom "Uruchom centrum.cmd"
+z folderu "centrum-lokalne".
 
 To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.

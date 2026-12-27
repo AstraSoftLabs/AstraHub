@@ -15,6 +15,9 @@ const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
 const F=n=>Math.round(n).toLocaleString('pl-PL',{useGrouping:'always'});
 const CORE=['tryb','route','step','hold','lapStart','lapPL','rep','repMin','rank','statek'];
 
+// Brama między układami nazywa się tak samo po obu stronach, a cennik dopisuje układ: „Pyro Gateway (Stanton)”
+export function zUkladem(h){const s=String(h[0]||'').match(/^(Stanton|Pyro|Nyx)\b/)?.[1];return s?h.map((n,i)=>i&&/^\w+ Gateway$/.test(n)?`${n} (${s})`:n):h}
+
 export function nowaPamiec(){return {synced:false,bal:null,since:0,con:null,seen:0,od:0,uzyte:new Set()}}
 
 // Zwraca nowe dokumenty bazy albo null, gdy nic się nie zmieniło.
@@ -100,8 +103,19 @@ export function krok(db,live,mem,now,zd=null){
 const lad=l=>{const a=l.filter(e=>e.auto&&e.sk?.length);if(!a.length)return null;
   // partie ładują się jedna po drugiej, więc czasy się sumują
   let k=0;a.sort((x,y)=>x.t-y.t).forEach(e=>{k=Math.max(k,e.t)+czasLad(e.sk)*1e3});return {od:a[0].t,do:Math.round(k)}};
-// Kolejna partia w tę samą stronę wydłuża trwające odliczanie, zamiast je zastępować
-export const dolicz=(p,l,buy,t)=>{const trwa=p&&p.buy===buy&&p.do>(l?l.od:t);return !l?(trwa?p:null):trwa?{od:p.od,do:p.do+l.do-l.od,buy}:{...l,buy}};
+// Licznik prosto z logu gry: wszystkie automatyczne partie, bez względu na towar i trasę. Nowa partia dodaje swój czas do tego,
+// co jeszcze zostało; po upływie licznika następna zaczyna nowy. Początek to pierwsza partia. buy mówi, co trwa teraz.
+export function licznik(h,now){
+  let w=null;
+  for(const e of h.filter(e=>e.auto&&e.sk?.length&&now-e.t<12*36e5).sort((x,y)=>x.t-y.t)){
+    const ms=Math.round(czasLad(e.sk)*1e3),b=e.typ==='buy';
+    if(!w||w.do<=e.t)w={od:e.t,do:e.t,cz:[]};
+    w.do+=ms;w.cz.push([w.do,b]);
+  }
+  return w&&{od:w.od,do:w.do,buy:(w.cz.find(([k])=>k>now)||w.cz.at(-1))[1],n:w.cz.length};
+}
+// Kolejna partia wydłuża trwające odliczanie, zamiast je zastępować
+export const dolicz=(p,l,buy,t)=>{const trwa=p&&p.do>(l?l.od:t);return !l?(trwa?p:null):trwa?{od:p.od,do:p.do+l.do-l.od,buy}:{...l,buy}};
 // Szuka w logu ruchu, który tłumaczy zmianę salda o d.
 function zLogu(zd,mem,d){
   if(!zd)return null;

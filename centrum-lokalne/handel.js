@@ -66,8 +66,8 @@ const st=document.createElement('style');st.textContent=`
 html:has(.szuf[open]){overflow:hidden}
 .uch{position:fixed;top:50%;z-index:5;writing-mode:vertical-rl;min-height:0;padding:20px 9px;background:var(--coral);border-color:var(--coral);color:var(--dark);font-weight:700}.uch:hover{background:#ffab8d}
 .uch.l{left:0;transform:translateY(-50%) rotate(180deg);border-radius:4px 0 0 4px}.uch.pr{right:0;transform:translateY(-50%);border-radius:4px 0 0 4px}
-body:not([data-tab=handel]) .uch,body[data-tryb=skoki] .uch.l{display:none}
-@media(max-width:1180px){.uch{padding:16px 5px;font-size:15px;line-height:1.3}body[data-tab=handel] :is(.band,#top,#zk){padding-inline:max(4vw,40px)}body[data-tab=handel] #scene{margin-inline:calc(-1*max(4vw,40px))}}
+body:not([data-tab=handel]) .uch:not([data-szuf=ztras]),body:not([data-tab=zasoby]) .uch[data-szuf=ztras],body[data-tryb=skoki] .uch.l{display:none}
+@media(max-width:1180px){.uch{padding:16px 5px;font-size:15px;line-height:1.3}body[data-tab=handel] :is(.band:not(#zk),#top){padding-inline:max(4vw,40px)}body[data-tab=handel] #scene{margin-inline:calc(-1*max(4vw,40px))}}
 .wyk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;margin-top:14px}.wyk section{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#121c3d,#0c1430);padding:16px 18px 12px}
 .wyk h3,#staty h3{margin:0;font-size:19px}.wyk .gl{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;min-height:46px}.wyk .gl select{width:auto;flex:0 1 auto;max-width:100%}.wyk select{height:44px}
 .wk{position:relative;margin-top:8px}.wk svg{display:block;width:100%;height:210px;outline-offset:2px}.wk text{fill:var(--dim);font-size:13px;font-family:inherit}
@@ -77,7 +77,9 @@ body:not([data-tab=handel]) .uch,body[data-tryb=skoki] .uch.l{display:none}
 @media(max-width:700px){#ob{grid-template-columns:minmax(0,1fr)}#now .grid{padding:16px}}
 @media(max-width:480px){.kro{padding-inline:4px;font-size:13px}#ile{gap:8px}#ile div{padding:9px 10px}#ile dd{font-size:17px}#ile div:nth-child(-n+2) dd{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.szuf[open]{animation:none}}
-@media(max-width:560px){.szuf>div{padding-inline:16px}}`;
+@media(max-width:560px){.szuf>div{padding-inline:16px}}
+/* skala zakładki Handel i listy potencjalnych tras; pasek zakładek i statystyki zostają w pełnym rozmiarze */
+:root{--sk:.75}body[data-tab=handel]>.band:not(#zk){zoom:var(--sk)}#trasy{width:min(calc(var(--w)*var(--sk)),100vw)}#trasy>div{zoom:var(--sk)}`;
 document.head.append(st);
 
 // ---------- obecna trasa
@@ -130,7 +132,7 @@ function scena(e){
   }else t=wl?`Na ${n.a[0]}`:et===3?`Na ${r[dokad][0]}, czas sprzedać`:kup?`Na ${r[skad][0]}, czas na zakupy`:zost>0?`Załadunek, zostało ${zegar(zost)}`:'Załadowany, gotowy do lotu';
   if(!kup&&et===1&&L?.buy&&zost>0){const m=Math.round(scu*cz);x=`${m} z ${scu} SCU na pokładzie`;scu=m}
   else if(kup&&gdzie&&L&&!L.buy&&zost>0){
-    if(sprz.g!==H.G){const s=H.G.filter(g=>g.k==='trade'&&g.x.startsWith('Sprzedaż')).sort((a,b)=>b.t-a.t)[0];sprz={g:H.G,q:+(s?.x.match(/^Sprzedaż ([\d\s]+) SCU/)?.[1]||'0').replace(/\s/g,'')}}
+    if(sprz.g!==H.G){const s=H.G.filter(g=>g.k==='trade'&&g.x.startsWith(/*pl*/'Sprzedaż')).sort((a,b)=>b.t-a.t)[0];sprz={g:H.G,q:+(s?.x.match(/^Sprzedaż ([\d\s]+) SCU/)?.[1]||'0').replace(/\s/g,'')}}
     scu=Math.round(sprz.q*(1-cz));t=`Rozładunek, zostało ${zegar(zost)}`;x=`jeszcze ${scu} SCU na pokładzie`;
   }else x=scu?`${scu} SCU ${r.l[i].c}`:'Pusta ładownia';
   const p=gdzie?(gdzie==='a'?0:1):cel==='b'?lotP.p:1-lotP.p,s=$('ship');
@@ -183,7 +185,7 @@ C.tyk=()=>{
   dzStan();
 };
 // ---------- skup: ile towaru stacja jeszcze przyjmie (UEX) i co gracz sprzedał tam po tym zgłoszeniu
-const poZgl=(c,st,t)=>H.G.reduce((a,e)=>{const m=e.k==='trade'&&e.t>t&&e.x.match(/^Sprzedaż ([\d\s]+) SCU (.+), (.+)$/);return a+(m&&m[2]===c&&m[3]===st?+m[1].replace(/\s/g,''):0)},0);
+const poZgl=(c,st,t)=>H.G.reduce((a,e)=>{const m=e.k==='trade'&&e.t>t&&e.x.match(/^Sprzedaż ([\d\s]+) SCU (.+), (.+)$/);return a+(m&&m[2]===c&&(m[3]===st||m[3]===st.replace(/ Gateway \(\w+\)$/,' Gateway'))?+m[1].replace(/\s/g,''):0)},0);
 const ik=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,IKR=[ik('M3 4h3l2.500 11h9L20 7H7M10 20v.1M16 20v.1'),ik('M4 8l8-4 8 4v8l-8 4-8-4ZM4 8l8 4 8-4M12 12v8'),ik('M4 12h15M13 6l6 6-6 6'),ik('M12 3v18M16.500 7.500C16 6 14.500 5.500 12 5.500S7.500 6.500 7.500 8.700 9 11.500 12 12s4.700 1.200 4.700 3.400-2 3.100-4.700 3.100-4.500-1-5-2.500')],IKG=ik('M5 12.500l4.500 4.500L19 7.500');
 // odcinki trasy: cztery kroki, a pod nimi skąd, co i dokąd
 function odcinki(e){
@@ -236,7 +238,14 @@ function kupSprzedaj(){
     P.push(['Ile kupić',p.buy?q+' SCU':'–'],['Cena za SCU',p.buy?F(p.buy):'brak',p.buy?wiek(p.buyAt):''],['Koszt z załadunkiem',q?F(koszt):'–'],['Saldo po zakupie',q?F(S.bal-koszt):'–']);
     if(!p.buy)u.push('Brak ceny. Pojawi się po zakupie albo po odświeżeniu z UEX.');
     else if(x.box>H.statek().box)u.push(`Ten towar jest w skrzyniach od ${x.box} SCU, a ${H.statek().n} mieści skrzynie do ${H.statek().box} SCU. Wybierz inną trasę.`);
-    else if(!q)u.push(`Saldo nie wystarcza na zakup po odjęciu rezerwy ${F(S.res||0)} aUEC.`);
+    else if(!q){
+      // samo saldo wystarcza na zakup, więc blokuje skup albo zapas
+      if(S.bal==null)u.push('Nie znam jeszcze salda. Pojawi się po połączeniu z grą.');
+      else if(!H.maxBuy(S.bal,p.buy,null,x.r.l[x.i]))u.push(`Saldo nie wystarcza na zakup po odjęciu rezerwy ${F(S.res||0)} aUEC.`);
+      else{const min=x.box>1?`, a najmniejsza skrzynia ma ${x.box} SCU`:'',sk=p.demAt&&p.dem!=null&&p.dem<x.box;
+        uw=sk?(p.dem?`Skup na ${cel} przyjmie tylko ${F(p.dem)} SCU${min}`:`Skup na ${cel} jest pełny i nie przyjmie tego towaru`)+`, zgłoszenie ${wiek(p.demAt)}.`:`Na ${st} zostało tylko ${F(p.stock)} SCU${min}${p.stockAt?', zgłoszenie '+wiek(p.stockAt):''}.`;
+        u.push('Wybierz inną trasę albo poczekaj na nowsze zgłoszenia graczy.')}
+    }
     else{
       const g=[[H.statek().cap,'ładownia statku '+H.statek().n],[p.stock||1e9,'zapas na stacji według zgłoszeń graczy'],[p.demAt&&p.dem!=null?p.dem:1e9,`wolne miejsce w skupie na ${cel}`]].sort((a,b)=>a[0]-b[0])[0];
       u.push('Ilość ogranicza '+(q+x.box>g[0]?g[1]:`saldo, po odjęciu rezerwy ${F(S.res||0)} aUEC na paliwo`)+'.');
@@ -270,7 +279,7 @@ function wybStatku(){
 }
 async function zmienStatek(id){
   $('stk').textContent='';
-  try{await C.api('/api/statek-tras',{id});await C.wczytaj()}catch(x){$('stk').textContent=x.message==='brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message}
+  try{await C.api('/api/statek-tras',{id});await C.wczytaj()}catch(x){$('stk').textContent=x.message===/*pl*/'brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message}
   $('stw').blur();last.stw='';obecna();wczytaj(true);if(sk())wczytajSkoki(true);
 }
 $('stw').addEventListener('change',e=>zmienStatek(e.target.value));
@@ -289,7 +298,7 @@ function obecna(){
   if(!kup){if(p.sell){wyn+=S.hold*p.sell;bal+=S.hold*p.sell}else pewne=false}else odc(i);
   if(i===0&&n>1)odc(1);
   set('okr',[[sk()?'Zysk z tego skoku':'Zysk z tego okrążenia',pewne?F(wyn)+' aUEC':'brak ceny'],['Wynik do tej pory',S.lapStart?zn(S.lapPL||0):'0']].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join(''));
-  set('ladn',S.lad?`Ostatni ${S.lad.buy?'załadunek':'rozładunek'}: szacowany czas ${zegar((S.lad.do-S.lad.od)/1e3)} min. Gra go nie podaje, więc liczę go z liczby i rozmiaru skrzyń.`:'');
+  set('ladn',S.lad?`Ostatni ${S.lad.buy?'załadunek':'rozładunek'}: szacowany czas ${zegar((S.lad.do-S.lad.od)/1e3)} min${S.lad.n>1?`, razem z ${S.lad.n} partii`:''}. Gra go nie podaje, więc liczę go z liczby i rozmiaru skrzyń.`:'');
 }
 
 // ---------- skoki: z tej stacji tam, gdzie zysk jest największy
@@ -320,7 +329,7 @@ const zapWybor=()=>{const s=H.statek(),o=`Trasy dla statku ${s.n}: ${F(s.cap)} S
   document.querySelectorAll('[data-zap]').forEach(e=>[`tylko pewny, od ${F(s.pewny)} SCU`,`na pełny ładunek, od ${F(s.cap)} SCU`].forEach((t,i)=>{if(e.options[i].text!==t)e.options[i].text=t}));
   document.querySelectorAll('[data-zap],[data-cel]').forEach(s=>{s.disabled=false;if(document.activeElement!==s)s.value='zap' in s.dataset?H.S.zap||'pewny':H.S.cel||'stacje'})};
 document.addEventListener('change',async e=>{const s=e.target,z='zap' in (s.dataset||{});if(!z&&!('cel' in (s.dataset||{})))return;const bl=$(s.id.startsWith('sk')?'ske':'trk');bl.textContent='';
-  try{await C.api(z?'/api/zapas':'/api/cel',z?{zap:s.value}:{cel:s.value});await C.wczytaj();s.blur();obecna();wczytaj(true);if(sk())wczytajSkoki(true)}catch(x){s.blur();zapWybor();bl.textContent=x.message==='brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message}});
+  try{await C.api(z?'/api/zapas':'/api/cel',z?{zap:s.value}:{cel:s.value});await C.wczytaj();s.blur();obecna();wczytaj(true);if(sk())wczytajSkoki(true)}catch(x){s.blur();zapWybor();bl.textContent=x.message===/*pl*/'brak'?'Uruchom ponownie „Uruchom centrum.cmd”.':x.message}});
 async function wczytajSkoki(sila){
   if(slB)return;const S=H.S,r=R[S.route],st=$('sks').value||(S.hold>0?(S.step<2?r.tb:r.ta)||'':''),bud=Math.round(budzet()),k=[st,Math.round(bud/1e3),C.live?.loc?.h?.at(-1),S.step,S.route,S.cel,S.zap,H.statek().id].join();
   if(!sila&&k===slK&&Date.now()-slT<(sl?.licze?4e3:3e5)){pokazSkoki();return}
@@ -371,8 +380,8 @@ function staty(){
     if(e.lap){const t=T(id);if(e.k==='trade'){t.okr++;t.ms+=e.lap.ms;t.okrZysk+=e.lap.pl}w.okr.push({id,t:e.t,...e.lap,cale:e.k==='trade'})}
     const m=e.k==='trade'&&e.x.match(/^(Kupno|Sprzedaż) ([\d\s]+) SCU (.+?), /);if(!m)continue;
     const q=+m[2].replace(/\s/g,''),c=m[3],o=+(e.x.match(/opłata ([\d\s]+)\)/)?.[1]||'0').replace(/\s/g,''),t=T(id),g=w.tow[c]??={c,kup:0,koszt:0,sprz:0,przych:0,zysk:0,scu:0},M=mag[c]??={q:0,k:0};
-    t.op+=o;w.op+=o;(w.ceny[c]??=[]).push({t:e.t,kup:m[1]==='Kupno',y:(Math.abs(e.v)-o)/q,x:e.x});
-    if(m[1]==='Kupno'){g.kup+=q;g.koszt-=e.v;M.q+=q;M.k-=e.v}
+    t.op+=o;w.op+=o;(w.ceny[c]??=[]).push({t:e.t,kup:m[1]===/*pl*/'Kupno',y:(Math.abs(e.v)-o)/q,x:e.x});
+    if(m[1]===/*pl*/'Kupno'){g.kup+=q;g.koszt-=e.v;M.q+=q;M.k-=e.v}
     else{g.sprz+=q;g.przych+=e.v;const zn=Math.min(q,M.q);
       if(zn){const k=M.k/M.q*zn,z=e.v*zn/q-k;M.q-=zn;M.k-=k;g.zysk+=z;g.scu+=zn;t.zysk+=z;t.scu+=zn;w.zysk+=z;w.scu+=zn;w.kum.push({t:e.t,y:w.zysk,d:z,x:e.x})}}
   }
@@ -383,6 +392,7 @@ const szuflada=(id,cls,w,tyt,html)=>{const d=document.createElement('dialog');d.
   d.addEventListener('click',e=>{if(e.target===d||'zam' in e.target.dataset)d.close()});document.body.append(d);
   const u=document.createElement('button');u.type='button';u.className='uch '+(cls?'pr':'l');u.dataset.szuf=id;u.textContent=tyt;document.body.append(u);return d};
 document.addEventListener('click',e=>{const id=e.target.dataset?.szuf;if(id){$(id).showModal();krok()}});
+H.szuflada=szuflada; // także dla zakładki Handel 2.0
 addEventListener('hashchange',()=>document.querySelectorAll('.szuf[open]').forEach(d=>d.close()));
 
 // ---------- wykresy: jedna seria w jednym kolorze; ceny kupna i sprzedaży w dwóch, z legendą
@@ -415,12 +425,13 @@ function wykres(id,o){
     tip.style.transform=`translate(${Math.max(0,Math.min(W-tip.offsetWidth,x>W/2?x-tip.offsetWidth-12:x+12))}px,${Math.max(0,Math.min(Hh-tip.offsetHeight,Y(p.y)-tip.offsetHeight/2))}px)`;
     li.setAttribute('x1',x);li.setAttribute('x2',x);li.setAttribute('visibility',o.typ==='slupki'?'hidden':'visible');svg.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('opacity',b.dataset.i==i?1:.55))};
   const schowaj=()=>{ak=-1;tip.hidden=true;li.setAttribute('visibility','hidden');svg.querySelectorAll('[data-i]').forEach(b=>b.removeAttribute('opacity'))};
-  svg.addEventListener('pointermove',e=>{const x=e.clientX-svg.getBoundingClientRect().left;let b=0;for(let i=1;i<n;i++)if(Math.abs(X(i)-x)<Math.abs(X(b)-x))b=i;pokaz(b)});
+  svg.addEventListener('pointermove',e=>{const g=svg.getBoundingClientRect(),x=(e.clientX-g.left)*W/g.width;let b=0;for(let i=1;i<n;i++)if(Math.abs(X(i)-x)<Math.abs(X(b)-x))b=i;pokaz(b)});
   svg.addEventListener('pointerleave',schowaj);svg.addEventListener('blur',schowaj);
   svg.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();pokaz(Math.max(0,Math.min(n-1,ak<0?(d>0?0:n-1):ak+d)))}});
   wykresy[id]={klucz};
 }
 const pusty=(id,t)=>{const h=`<p class="dim" style="padding:20px 0">${t}</p>`;if(wykresy[id]?.klucz!==h){$(id).innerHTML=h;wykresy[id]={klucz:h}}};
+H.wykres=wykres;H.pusty=pusty; // także dla zakładki Statystyki
 
 const IS={wzrost:ik('M4 18l6-6 4 3 6-8M15 7h5v5'),slupki:ik('M5 20v-7M12 20V5M19 20v-10'),saldo:ik('M4 7h15v12H4ZM4 7l11-3v3M15 13h4'),cena:ik('M4 4h8l8 8-8 8-8-8ZM8 8v.1'),trasa:ik('M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7'),towar:ik('M4 8l8-4 8 4v8l-8 4-8-4ZM4 8l8 4 8-4M12 12v8'),okr:ik('M19 12a7 7 0 1 1-2-5M19 4v4h-4')};
 const odm=n=>n===1?'okrążenie':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'okrążenia':'okrążeń';
