@@ -13,7 +13,7 @@ Potrzebujesz Windows 10 lub 11. Node.js jest w instalatorze.
 
 Masz już Node.js 22 lub nowszy? Możesz użyć [paczki ZIP](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Centrum-dowodzenia-Star-Citizen.zip): rozpakuj ją i uruchom `centrum-lokalne/Uruchom centrum.cmd` (albo wpisz `node centrum-lokalne/serwer.mjs`).
 
-Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
+Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt). Zmiany w kolejnych wersjach: [PATCHNOTES.md](PATCHNOTES.md).
 
 ## Pliki
 
@@ -56,4 +56,4 @@ To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.
 
 ## Nowe wydanie
 
-Instalator MSI powstaje na komputerze z Windows. Przed wydaniem trzeba go wypchnąć na tymczasową gałąź `instalator`, a jego sumę SHA-256 zapisać w `instalator.sha256`. Wypchnięcie znacznika `v*` (np. `v2026.12.23`) uruchamia `.github/workflows/release.yml`, które buduje ZIP, sprawdza instalator, publikuje oba pliki w Releases i usuwa tymczasową gałąź.
+Instalator MSI powstaje na komputerze z Windows. Przed wydaniem trzeba go wypchnąć na tymczasową gałąź `instalator`, a jego sumę SHA-256 zapisać w `instalator.sha256`. Wypchnięcie znacznika `v*` (np. `v2026.12.23`) uruchamia `.github/workflows/release.yml`, które buduje ZIP, sprawdza instalator, publikuje oba pliki w Releases z opisem z `PATCHNOTES.md` i `PATCHNOTES.en.md` i usuwa tymczasową gałąź.

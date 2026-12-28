@@ -1,0 +1,22 @@
+name: Patchnotes
+on:
+  push:
+    branches: [main]
+    paths: ['PATCHNOTES.md', 'PATCHNOTES.en.md']
+permissions:
+  contents: write
+jobs:
+  opisy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uzupełnij opisy istniejących wydań
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName --jq '.[].tagName' > tagi.txt
+          while read -r t; do
+            gh release view "$t" --json body --jq .body > stary.md < /dev/null
+            node .github/opis.mjs "$t" stary.md > nowy.md
+            cmp -s stary.md nowy.md || gh release edit "$t" --notes-file nowy.md < /dev/null
+          done < tagi.txt

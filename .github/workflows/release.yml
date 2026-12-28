@@ -28,7 +28,8 @@ jobs:
             echo
             echo 'Plik ZIP jest dla osób, które mają Node.js 22 lub nowszy. Potrzebne: Windows 10 lub 11, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
           } > opis.md
-          gh release create "$GITHUB_REF_NAME" Centrum-dowodzenia-Star-Citizen.msi Centrum-dowodzenia-Star-Citizen.zip --verify-tag --latest --title "Centrum dowodzenia ${GITHUB_REF_NAME#v}" --notes-file opis.md
+          node .github/opis.mjs "$GITHUB_REF_NAME" opis.md > opis-wydania.md
+          gh release create "$GITHUB_REF_NAME" Centrum-dowodzenia-Star-Citizen.msi Centrum-dowodzenia-Star-Citizen.zip --verify-tag --latest --title "Centrum dowodzenia ${GITHUB_REF_NAME#v}" --notes-file opis-wydania.md
       - name: Sprawdź opublikowane pliki i usuń gałąź tymczasową
         env:
           GH_TOKEN: ${{ github.token }}
