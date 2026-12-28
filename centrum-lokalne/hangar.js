@@ -9,6 +9,7 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/
 const safe=u=>u?.startsWith('https://media.starcitizen.tools/')?u.replace(/["'()\\\s]/g,encodeURIComponent):null;
 
 const st=document.createElement('style');st.textContent=`
+#hpor.sam{position:fixed;inset:0 0 0 auto;z-index:90;animation:none}
 #han{zoom:var(--sk)}body:not([data-tab=hangar])>#han{display:none}#han.band>div{max-width:2260px;background:none;border:0;padding:0;border-radius:0}
 #hpa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:12px 20px;margin-bottom:14px;font-size:16px;color:var(--dim)}#hpa b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}#hpa .kr{display:inline-flex;align-items:center;gap:10px;color:var(--ink);font-weight:600}#hpa .kr::before{content:'';width:11px;height:11px;border-radius:50%;background:#ffb52e}#hpa .kr.ok::before{background:#5fe3a1;box-shadow:0 0 0 4px #5fe3a130}#hpa .pr{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
 #han button{border-width:1px;font-size:15px;min-height:38px;padding:4px 14px}#han .hja,#hpor .hja,#han .hja b{color:#ffe32e}#han .zl,#hpor .zl,#hstr .zl{color:#ffb52e}
@@ -52,16 +53,30 @@ let U={wyb:null,tab:'stan',so:'z',fi:'w',bez:false,cena:false};try{U={...U,...JS
 const zapU=()=>{try{localStorage.setItem('sc-hangar',JSON.stringify(U))}catch{}};
 let D=null,kiedyD=0,klD='',trwa=false,kat=null,dane={},pyt={},wiecej=false,usun=0,komT=0;
 const aktywna=()=>document.body.dataset.tab==='hangar';
-const flota=()=>Object.keys(C.docs).filter(k=>k.startsWith('ships/')).map(k=>C.docs[k]).filter(s=>s.own!=='no').sort((a,b)=>a.added-b.added);
+// ---------- samouczek: przykładowa flota dla gracza bez statków i przykładowy cel zakupu; nic się nie zapisuje
+let PR=null,Dr=null;
+const zPR=()=>{D=Dr&&PR?.f?{...Dr,...PR.D}:Dr},stG=()=>PR?.f?PR.stan:C.stan,sal=()=>H.S.bal??(PR?.f?1250000:null);
+const prl=()=>PR?.f?'<p style="margin:0 0 10px"><span class="prl">Przykład, zniknie po zamknięciu samouczka</span></p>':'';
+function przyklad(wl){
+  if(!wl){if(!PR)return;PR=null;zPR();widok(null);C.hangar();return}
+  if(PR)return;const t=Date.now();PR={f:null};
+  if(!flota().length)PR={f:[{id:'ARGO_RAFT',name:'Argo RAFT',own:'own',added:1},{id:'MISC_Hull_A',name:'MISC Hull A',own:'rent',added:2}],
+    stan:{statki:{ARGO_RAFT:{t:t-36e5,m:'MIC-L2',health:.97,sh:1,h2:.83,qf:.42},MISC_Hull_A:{t:t-2*864e5,m:'Port Tressler',health:1,sh:1,h2:.64,qf:.21}},zuz:{ARGO_RAFT:{r:.0062}}},
+    D:{bez:0,trans:16,wyn:{ARGO_RAFT:{zysk:1412600,zq:1344,scu:1344,kursy:8,od:t-6*864e5}},zas:{ARGO_RAFT:{t:55,n:'MIC-L2',sys:'Stanton',wiem:true,l:[['HUR-L4',35],['ARC-L4',36],['HUR-L2',42],['Everus Harbor',43],['HUR-L5',55],['ARC-L1',61],['ARC-L5',76]].map(([n,gm])=>({n,gm}))}}}};
+  zPR();C.hangar();
+}
+// szuflada bez trybu modalnego, żeby samouczek został nad nią
+function widok(n){const o=n==='porownaj'&&PR;if(o&&!sz.open){sz.classList.add('sam');sz.show();sz.scrollTop=0;porownaj()}else if(!o&&sz.classList.contains('sam')){sz.classList.remove('sam');sz.close()}}
+const flota=()=>PR?.f||Object.keys(C.docs).filter(k=>k.startsWith('ships/')).map(k=>C.docs[k]).filter(s=>s.own!=='no').sort((a,b)=>a.added-b.added);
 const czytaj=async id=>{if(dane[id]||pyt[id]>Date.now())return;pyt[id]=Date.now()+6e4;try{dane[id]=await C.api('/api/statek?id='+encodeURIComponent(id))}catch{dane[id]=null}C.hangar()};
 async function pobierz(){
   const k=[H.G.length,flota().map(s=>s.id+(C.stan?.statki[s.id]?.m||'')).join()].join('|');
   if(trwa||k===klD&&Date.now()-kiedyD<(D?.licze?4e3:D?6e4:1e4))return;trwa=true;klD=k;
-  try{D=await C.api('/api/hangar')}catch{}kiedyD=Date.now();trwa=false;C.hangar();
+  try{Dr=await C.api('/api/hangar');zPR()}catch{}kiedyD=Date.now();trwa=false;C.hangar();
 }
 const kom=t=>{clearTimeout(komT);$('hme').textContent=t;if(t)komT=setTimeout(()=>{$('hme').textContent=''},12e3)};
 const zapisz=async(id,o)=>{try{await C.put([['ships/'+id,o]]);kom('')}catch(e){kom(e.pokaz||'Nie udało się zapisać zmiany.')}C.hangar()};
-const cel=()=>C.docs['state/hangar']?.cel||null,ofe=id=>D?.kat?.find(x=>x.id===id),wH=()=>H.statek().id||'ARGO_RAFT';
+const cel=()=>{const c=C.docs['state/hangar']?.cel;if(c||!PR)return c||null;const x=['MISC_Hull_B','DRAK_Caterpillar','CRUS_Starlifter_C2'].map(ofe).find(x=>x?.p&&!flota().some(s=>s.id===x.id));return x?{id:x.id,n:x.n,pr:1}:null},ofe=id=>D?.kat?.find(x=>x.id===id),wH=()=>H.statek().id||'ARGO_RAFT';
 const naj=(cap,box)=>C.zasoby?.D?C.zasoby.naj(cap,box):[];
 // Potencjalny zysk na kurs: najlepszy towar z historii gracza przeskalowany do ładowni. Kto jeszcze nic nie sprzedał, widzi średnią z 15 najlepszych towarów przy obecnych cenach.
 const NT=15,pot=(cap,box)=>{const p=C.zasoby?.D?C.zasoby.potencjal(cap,box):null;if(p)return p;const l=naj(cap,box).slice(0,NT);return l.length?{z:l.reduce((a,x)=>a+x.z,0)/l.length}:null},sred=(cap,box)=>pot(cap,box)?.z||0;
@@ -74,10 +89,10 @@ const moja=id=>{const w=D?.wyn?.[id];return w?.kursy&&w.zq?{z:w.zysk/w.kursy,n:w
 const TYP={Shield:'Osłony',PowerPlant:'Reaktor',Cooler:'Chłodzenie',QuantumDrive:'Napęd kwantowy',JumpDrive:'Napęd skokowy',Radar:'Radar',LifeSupportGenerator:'Podtrzymywanie życia',WeaponGun:'Broń',MissileLauncher:'Wyrzutnia rakiet',Missile:'Rakieta',TractorBeam:'Promień ściągający',WeaponMining:'Laser górniczy',SalvageHead:'Głowica salvage',WeaponDefensive:'Wabiki i zakłócacze',EMP:'EMP',QuantumInterdictionGenerator:'Zakłócacz skoku'};
 const PWN={powerplants:'reaktor',engines:'silniki',weapons:'broń',coolers:'chłodzenie',life:'podtrzymywanie życia',gravity:'grawitacja',sensors:'sensory',shields:'osłony'};
 const MODE={1:'nawigacja',2:'SCM',3:'skryty'},GEAR={1:'schowane',2:'wysuwa się',3:'wysunięte',4:'chowa się'};
-const zywy=()=>C.live?.status==='ok'?C.live.veh:null;
+const zywy=()=>PR?.f?null:C.live?.status==='ok'?C.live.veh:null;
 const dl=a=>`<dl class="hdl">${a.filter(Boolean).map(([k,v])=>`<div><dt>${E(k)}</dt><dd>${E(v)}</dd></div>`).join('')}</dl>`;
 function lewa(f){
-  const v=zywy(),lg=C.docs['state/main']?C.log:null;
+  const v=zywy(),lg=C.docs['state/main']&&!PR?.f?C.log:null;
   const nowe=[];if(v?.id&&!C.docs['ships/'+v.id])nowe.push({id:v.id,name:v.name,op:'Sterujesz nim teraz'});
   for(const x of lg?.statki||[])if(!C.docs['ships/'+x.id]&&x.id!==v?.id&&!x.czyj)nowe.push({id:x.id,name:x.name,op:`${x.wyw||x.czyj===''?'Wywołany przez Ciebie':'Tylko prowadzony, mógł być cudzy'}, ostatnio ${kiedy(x.t)}`});
   $('zn').innerHTML=nowe.length?'<i title="Nowy statek"></i>':'';
@@ -87,15 +102,15 @@ function lewa(f){
   $('hp0').className='kr '+(ok?'ok':'');set('hp0',ok?'Połączono z grą':'Brak połączenia z grą');
   set('hp1',`Flota <b>${f.length} ${odm(f.length,'statek','statki','statków')}, ${F(scu)} SCU</b>`);set('hp2',war?`Wartość <b title="Najniższe ceny zakupu w grze">${F(war)}</b>`:'');
   // gra podaje samą liczbę pojazdów, bez nazw i stanu; te, których nie da się użyć (np. bricked), gracz pomija sam
-  const pom=C.docs['state/hangar']?.pomin||0;if(n&&pom>Math.max(br,0))ustPom(Math.max(br,0));
+  const pom=C.docs['state/hangar']?.pomin||0;if(n&&!PR&&pom>Math.max(br,0))ustPom(Math.max(br,0));
   set('hp3',br>pom?`Gra liczy pojazdy: ${n.n}, na liście brakuje: ${br-pom} <button type="button" data-pom="${br}" title="Użyj, gdy brakujący pojazd jest bricked albo nie chcesz go na liście. Gra nie podaje jego nazwy ani stanu.">Pomiń</button>`:br>0?`<button type="button" data-pom="0" title="Kliknij, żeby znów je liczyć">Pominięte pojazdy: ${br}</button>`:br<0?`Gra liczy pojazdy: ${n.n}. Usuń z listy te, których już nie masz.`:'');
-  if(set('hli',f.map(x=>{const d=dane[x.id],img=safe(d?.img),m=C.stan?.statki[x.id],w=lg?.statki.find(s=>s.id===x.id),b=d?sred(d.scu,d.box):0,mo=moja(x.id);
+  if(set('hli',prl()+f.map(x=>{const d=dane[x.id],img=safe(d?.img),m=stG()?.statki[x.id],w=lg?.statki.find(s=>s.id===x.id),b=d?sred(d.scu,d.box):0,mo=moja(x.id);
     return `<button type="button" class="sk" data-s="${E(x.id)}" aria-pressed="${x.id===U.wyb}"><span class="f"${img?` style="background-image:url('${E(img)}')"`:''}></span><span class="o"><b>${E(x.name)}</b><small>${x.own==='rent'?'Wynajęty':'Mój'}${d?.scu?` · ${F(d.scu)} SCU`:d?' · bez ładowni':''}</small><small>${x.id===v?.id?'<span class="hta">sterujesz nim teraz</span>':m?`${m.m?E(m.m)+', ':''}${kiedy(m.t)}`:w?`Wywołany ${dzien(w.t)}, stan nieznany`:'Jeszcze niewidziany w grze'}</small><small>${mo?`<span class="hja"><b>${zn(mo.z)}</b> średnio z Twoich kursów: ${mo.n}</span> `:b?`<b>ok. ${zn(b)}</b> potencjalny zysk za kurs `:''}${x.id===wH()?'<span class="hta k">w Handlu</span>':''}</small></span></button>`}).join('')||'<p class="hmu dim">Nie masz jeszcze statków na liście. Kliknij „Dodaj statek” albo wsiądź do statku w grze.</p>')&&fok){$('hli').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}fok=false;
   // cel zakupu
-  const c=cel(),o=c&&ofe(c.id),bal=H.S.bal;
+  const c=cel(),o=c&&ofe(c.id),bal=sal();
   if(!c||!D)set('hce','');
   else{const mam=f.some(x=>x.id===c.id&&x.own!=='rent'),t=d0(wH()),mo=moja(wH()),b=mo?.n>=5&&mo.z>0?mo.z:t?sred(t.scu,t.box):0,br=o?.p?o.p-(bal||0):0;
-    set('hce',`<div class="hka"><div class="gl"><h3>Cel zakupu: ${E(c.n)}</h3><button type="button" data-cu="1" aria-label="Usuń cel zakupu" title="Usuń cel zakupu">×</button></div>${mam?'<p>Masz już ten statek w hangarze.</p>':!o?.p?'<p class="dim">Nikt nie zgłosił teraz, gdzie można go kupić.</p>':`<p class="dim">${bal==null?`Cena ${F(o.p)} aUEC`:`Masz ${F(bal)} z ${F(o.p)} aUEC`}</p>${bal==null?'':`<i class="hpa" style="--q:${Math.min(100,bal/o.p*100).toFixed(1)}%;--k:var(--coral)"></i>`}<p style="margin-top:8px">${bal==null?'':br<=0?'<b>Stać Cię na ten statek.</b> ':`Brakuje <b>${F(br)}</b>${b?`, czyli ok. <b>${Math.ceil(br/b)} ${odm(Math.ceil(br/b),'kurs','kursy','kursów')}</b> po ${zn(b)} (${E(H.statek().n)})`:''}. `}${o.sk?`Najtaniej: ${o.ter?`<button type="button" class="hln" data-gd="${o.ter}" title="Pokaż na mapie">${E(o.sk)}</button>`:E(o.sk)}.`:''}</p>`}</div>`)}
+    set('hce',`<div class="hka">${c.pr?'<p style="margin:0 0 10px"><span class="prl">Przykład, zniknie po zamknięciu samouczka</span></p>':''}<div class="gl"><h3>Cel zakupu: ${E(c.n)}</h3><button type="button" data-cu="1" aria-label="Usuń cel zakupu" title="Usuń cel zakupu">×</button></div>${mam?'<p>Masz już ten statek w hangarze.</p>':!o?.p?'<p class="dim">Nikt nie zgłosił teraz, gdzie można go kupić.</p>':`<p class="dim">${bal==null?`Cena ${F(o.p)} aUEC`:`Masz ${F(bal)} z ${F(o.p)} aUEC`}</p>${bal==null?'':`<i class="hpa" style="--q:${Math.min(100,bal/o.p*100).toFixed(1)}%;--k:var(--coral)"></i>`}<p style="margin-top:8px">${bal==null?'':br<=0?'<b>Stać Cię na ten statek.</b> ':`Brakuje <b>${F(br)}</b>${b?`, czyli ok. <b>${Math.ceil(br/b)} ${odm(Math.ceil(br/b),'kurs','kursy','kursów')}</b> po ${zn(b)} (${E(H.statek().n)})`:''}. `}${o.sk?`Najtaniej: ${o.ter?`<button type="button" class="hln" data-gd="${o.ter}" title="Pokaż na mapie">${E(o.sk)}</button>`:E(o.sk)}.`:''}</p>`}</div>`)}
 }
 const d0=id=>{const d=dane[id];if(d===undefined)czytaj(id);return d};
 let fok=false;
@@ -105,8 +120,8 @@ const TABY=[['stan','Stan'],['wyp','Wyposażenie'],['dane','Dane fabryczne'],['c
 const pasH=(n,v,malo=.3)=>v==null?'':`<div>${n}<b>${Math.round(v*100)}%</b><i class="hpa" style="--q:${Math.max(0,Math.min(100,v*100)).toFixed(0)}%${v<malo?';--k:#ffb52e':''}"></i></div>`;
 function srodek(x){
   if(!x){set('hgl','<p class="hmu dim">Tu zobaczysz szczegóły wybranego statku.</p>');set('htr','');set('hop','');return}
-  const d=dane[x.id],v=zywy(),on=v?.id===x.id,m=C.stan?.statki[x.id],z=on?v:m,img=safe(d?.img),mie=D?.zas?.[x.id],wH1=wH()===x.id,str=d?.str?.startsWith('https://starcitizen.tools/')?d.str:'https://starcitizen.tools/';
-  if(set('hgl',`<div id="hfo"${img?` style="background-image:url('${E(img)}')"`:''}>${img?`<a href="${E(str)}" target="_blank" rel="noopener noreferrer">Zdjęcie: Star Citizen Wiki</a>`:''}<div><span><h2>${E(x.name)}</h2><span class="dim">${E(d?.role||'')}</span></span><span class="flex">${wH1?'<button type="button" data-a="otworz">Otwórz Handel</button>':d?.scu>0?'<button type="button" class="main" data-a="handel">Używaj w Handlu</button>':''}${mie?'<button type="button" data-a="mapa">Na mapie</button>':''}</span></div></div>
+  const d=dane[x.id],v=zywy(),on=v?.id===x.id,m=stG()?.statki[x.id],z=on?v:m,img=safe(d?.img),mie=D?.zas?.[x.id],wH1=wH()===x.id,str=d?.str?.startsWith('https://starcitizen.tools/')?d.str:'https://starcitizen.tools/';
+  if(set('hgl',`${prl()}<div id="hfo"${img?` style="background-image:url('${E(img)}')"`:''}>${img?`<a href="${E(str)}" target="_blank" rel="noopener noreferrer">Zdjęcie: Star Citizen Wiki</a>`:''}<div><span><h2>${E(x.name)}</h2><span class="dim">${E(d?.role||'')}</span></span><span class="flex">${wH1?'<button type="button" data-a="otworz">Otwórz Handel</button>':d?.scu>0?'<button type="button" class="main" data-a="handel">Używaj w Handlu</button>':''}${mie?'<button type="button" data-a="mapa">Na mapie</button>':''}</span></div></div>
 <div class="hz4"><div class="sp">Ładownia<b>${d?.scu!=null?F(d.scu)+' SCU':'–'}</b></div><div>Największa skrzynia<b>${d?.box?d.box+' SCU':'–'}</b></div><div>Załoga / lądowisko<b>${d?.crew?d.crew[0]===d.crew[1]||d.crew[1]==null?d.crew[0]:d.crew.join('–'):'–'} / ${E(d?.pad||'–')}</b></div><div>Odbiór z ubezpieczenia<b>${d?.claim!=null?N(d.claim,1)+' min':'–'}</b></div></div>
 <div id="hzk" role="tablist" aria-label="Szczegóły statku">${TABY.map(([k,n])=>`<button type="button" role="tab" id="hk-${k}" data-t="${k}" aria-selected="${k===U.tab}" aria-controls="htr" tabindex="${k===U.tab?0:-1}">${n}</button>`).join('')}</div>`)&&fokT){$('hk-'+U.tab).focus({preventScroll:true})}fokT=false;
   $('htr').setAttribute('role','tabpanel');$('htr').setAttribute('aria-labelledby','hk-'+U.tab);
@@ -129,8 +144,8 @@ const RODZ={st:'stacje',pl:'placówki',mi:'miasta'};
 function prawa(x){
   if(!x){set('hwy','');set('hza','');return}
   const w=D?.wyn?.[x.id],bez=D?.bez||0;
-  set('hwy',`${w?.kursy?`<div class="hz4"><div class="sp">Zysk<b>${w.zq?zn(w.zysk):'–'}</b></div><div>Sprzedaże<b>${F(w.kursy)}</b></div><div>Sprzedane<b>${F(w.scu)} SCU</b></div><div>Średnio za kurs<b>${w.zq?zn(w.zysk/w.kursy):'–'}</b></div></div><p class="dim" style="margin-top:8px">Od ${dzien(w.od)}. Zysk po odjęciu kosztu towaru i opłat.</p>`:'<p class="dim">Zaczną się liczyć od pierwszej sprzedaży tym statkiem.</p>'}${D?.trans?`<div class="flex" style="margin-top:10px"><button type="button" data-szuf="hstr"${bez?' class="main"':''}>${bez?`Sprawdź starsze transakcje: ${bez}`:'Transakcje i statki'}</button></div>${bez?'<p class="hmu dim" style="margin-top:6px">Nie mają zapisanego statku. Przejrzysz je po jednej, z podpowiedzią z logu gry.</p>':''}`:''}`);
-  const v=zywy(),m=C.stan?.statki[x.id],qf=v?.id===x.id&&v.qf!=null?v.qf:m?.qf,r=C.stan?.zuz?.[x.id]?.r,z=D?.zas?.[x.id];
+  set('hwy',`${prl()}${w?.kursy?`<div class="hz4"><div class="sp">Zysk<b>${w.zq?zn(w.zysk):'–'}</b></div><div>Sprzedaże<b>${F(w.kursy)}</b></div><div>Sprzedane<b>${F(w.scu)} SCU</b></div><div>Średnio za kurs<b>${w.zq?zn(w.zysk/w.kursy):'–'}</b></div></div><p class="dim" style="margin-top:8px">Od ${dzien(w.od)}. Zysk po odjęciu kosztu towaru i opłat.</p>`:'<p class="dim">Zaczną się liczyć od pierwszej sprzedaży tym statkiem.</p>'}${D?.trans?`<div class="flex" style="margin-top:10px"><button type="button" data-szuf="hstr"${bez?' class="main"':''}>${bez?`Sprawdź starsze transakcje: ${bez}`:'Transakcje i statki'}</button></div>${bez?'<p class="hmu dim" style="margin-top:6px">Nie mają zapisanego statku. Przejrzysz je po jednej, z podpowiedzią z logu gry.</p>':''}`:''}`);
+  const v=zywy(),m=stG()?.statki[x.id],qf=v?.id===x.id&&v.qf!=null?v.qf:m?.qf,r=stG()?.zuz?.[x.id]?.r,z=D?.zas?.[x.id];
   set('hza',`<h2 style="margin-top:26px">Dokąd wystarczy paliwa</h2>`+(!r||qf==null?'<p class="hmu dim">Zużycie paliwa panel mierzy w locie. Po pierwszym dłuższym skoku tym statkiem pokaże zasięg.</p>':
     `<p class="hmu dim" style="margin:2px 0 8px">${z?`Z miejsca ${E(z.n)} przelecisz`:'Przelecisz'} ok. <b style="color:var(--ink)">${F(Math.round(qf/r))} Gm</b>${z?.l.length?'. Pasek pokazuje, ile paliwa zostanie po locie.':'.'}</p>`+(z?z.l.length?(wiecej?z.l:z.l.slice(0,8)).map(o=>{const q=qf-o.gm*r;return `<div class="hzg"><span>${E(o.n)}</span><i class="hpa" style="--q:${Math.max(0,q*100).toFixed(0)}%${q<.1?';--k:#ffb52e':''}"></i><span${q<0?' class="zl"':''}>${F(Math.round(o.gm))} Gm, ${q<0?'za daleko':Math.round(q*100)+'%'}</span></div>`}).join('')+(z.l.length>8?`<button type="button" data-w="1" style="margin-top:8px">${wiecej?'Pokaż mniej':`Pokaż wszystkie: ${z.l.length}`}</button>`:''):`<p class="hmu dim">${z.wiem?'Nie znam odległości z tego miejsca.':'Sprawdzam odległości…'}</p>`:'<p class="hmu dim">Listę stacji zobaczysz, gdy statek stanie na stacji.</p>')));
 }
@@ -138,12 +153,12 @@ function prawa(x){
 // ---------- porównanie i kupno
 const KOL=[['n','Statek',''],['scu','SCU','r'],['box','Skrzynia','r ch'],['zal','Załoga','r ch'],['p','Cena','r'],['z','Potencjalny zysk','r'],['zw','Zwrot','r ch']],ROS=['n','p','zw'];
 function porownaj(){
-  if(!sz.open)return;const bal=H.S.bal,f=flota(),t=f.find(x=>x.id===U.wyb),td=t&&dane[t.id],por=U.por&&!!td; // t: statek zaznaczony na liście „Moje statki”
+  if(!sz.open)return;const bal=sal(),f=flota(),t=f.find(x=>x.id===U.wyb),td=t&&dane[t.id],por=U.por&&!!td; // t: statek zaznaczony na liście „Moje statki”
   sz.querySelectorAll('.fi [data-f]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f==='b'?U.bez:b.dataset.f==='c'?U.cena:b.dataset.f==='v'?por:b.dataset.f===U.fi)));
   const fv=t?`Porównaj z: ${t.name}`:'';$('hfv').hidden=!t;if($('hfv').textContent!==fv)$('hfv').textContent=fv;
   if(!D?.kat){set('hpo','');set('hpt',`<p class="hmu dim">${D?'Nie udało się pobrać listy statków. Spróbuję ponownie za chwilę.':'Pobieram listę statków…'}</p>`);return}
   const q=norm($('hsq').value.trim()),fl=C.zasoby?.filtr();
-  set('hpo',`${pot(100)?.n?'„Potencjalny zysk” to jeden kurs z towarem z Twojej historii, który da temu statkowi najwięcej: Twój średni zysk na SCU razy ładownia, ale nie więcej, niż średnio bywa towaru na jednej stacji (skany kiosku, a bez nich zgłoszenia UEX)':'„Potencjalny zysk” to średnia z 15 najlepszych towarów przy obecnych cenach. Po pierwszej sprzedaży policzy się z Twojej historii'}. <span class="hja">Na żółto: Twoja prawdziwa średnia.</span> Zwrot to liczba takich kursów, po których statek się spłaci. Statki według Star Citizen Wiki, ceny z UEX.${bal!=null?` Masz <b style="color:var(--ink)">${F(bal)}</b> aUEC.`:''}`);
+  set('hpo',`${prl()}${pot(100)?.n?'„Potencjalny zysk” to jeden kurs z towarem z Twojej historii, który da temu statkowi najwięcej: Twój średni zysk na SCU razy ładownia, ale nie więcej, niż średnio bywa towaru na jednej stacji (skany kiosku, a bez nich zgłoszenia UEX)':'„Potencjalny zysk” to średnia z 15 najlepszych towarów przy obecnych cenach. Po pierwszej sprzedaży policzy się z Twojej historii'}. <span class="hja">Na żółto: Twoja prawdziwa średnia.</span> Zwrot to liczba takich kursów, po których statek się spłaci. Statki według Star Citizen Wiki, ceny z UEX.${bal!=null?` Masz <b style="color:var(--ink)">${F(bal)}</b> aUEC.`:''}`);
   const w=D.kat.filter(x=>!x.naz&&(U.bez||x.scu>0)&&(!U.cena||x.p)&&(!q||norm(x.n).includes(q))&&(U.fi==='s'?bal!=null&&x.p&&x.p<=bal:true)&&!(por&&x.id===t.id)).map(x=>{const po=pot(x.scu,dane[x.id]?.box||x.box),z=po?.z||0;return {...x,z,po,zw:z&&x.p?Math.ceil(x.p/z):null}});
   w.sort((a,b)=>U.so==='n'?a.n.localeCompare(b.n):U.so==='zal'?parseInt(b.zal)-parseInt(a.zal)||0:ROS.includes(U.so)?(a[U.so]??1e12)-(b[U.so]??1e12):(b[U.so]||0)-(a[U.so]||0));
   const c=cel(),wz=por?{scu:td.scu||0,z:sred(td.scu,td.box),po:pot(td.scu,td.box),p:ofe(t.id)?.p}:null;
@@ -226,5 +241,6 @@ document.addEventListener('click',e=>{if(e.target.closest?.('[data-szuf=hpor]'))
 // kolumny sięgają do dołu okna, tak jak w Handlu
 const mierz=()=>{const o=$('hkl'),r=o.getBoundingClientRect();if(!r.width)return;const v=Math.ceil(r.top+scrollY+14)+'px';if(o.style.getPropertyValue('--hg')!==v)o.style.setProperty('--hg',v)};
 {const ro=new ResizeObserver(mierz);for(const e of [$('hpa'),document.querySelector('nav')])ro.observe(e);addEventListener('resize',mierz);addEventListener('hashchange',()=>setTimeout(()=>{mierz();C.hangar()}))}
+C.hangar.przyklad=przyklad;C.hangar.widok=widok;Object.defineProperty(C.hangar,'D',{get:()=>D});
 C.hangar();
 });

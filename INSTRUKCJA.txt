@@ -32,6 +32,9 @@ POŁĄCZENIE Z GRĄ
 Pierwszy raz panel czeka też na saldo z gry. Pojawi się samo po połączeniu.
 
 CO WARTO WIEDZIEĆ
+- Nie wiesz, od czego zacząć? Przycisk "?" w prawym górnym rogu oprowadzi Cię
+  krok po kroku po zakładkach Handel, Statystyki, Mapa i Hangar.
+  Samouczki możesz wyłączyć w ustawieniach (zębatka).
 - Na początku trasy są liczone dla statku Argo RAFT (192 SCU). Dodaj swój
   statek w zakładce Hangar i kliknij przy nim "Używaj w Handlu". Ładownia i rozmiar skrzyń pochodzą z bazy statków.
 - Handel zaczyna się od zasobu: wybierz go z listy, zobacz średnie ceny, spread

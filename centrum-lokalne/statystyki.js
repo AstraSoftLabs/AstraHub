@@ -28,7 +28,7 @@ document.head.append(st);
 const KOL=[['n','Towar'],['z','Zysk'],['zs','Na SCU'],['mr','Marża'],['sq','Sprzedane'],['k','Śr. kupno'],['s','Śr. sprzedaż']],OKR=[['all','Wszystko'],['30','30 dni'],['7','7 dni'],['1','Dziś']];
 const sek=document.createElement('section');sek.className='band zk';sek.id='hst';
 sek.innerHTML=`<div>
-<section class="pz" aria-labelledby="sth"><div id="szg"><h1 id="sth">Statystyki handlu</h1><div id="hok" role="group" aria-label="Okres">${OKR.map(([k,n])=>`<button type="button" data-ok="${k}">${n}</button>`).join('')}</div></div><div class="skf" id="ssm"></div></section>
+<section class="pz" aria-labelledby="sth"><div id="szg"><h1 id="sth">Statystyki handlu</h1><span class="prl" id="spr" hidden>Przykład, zniknie po zamknięciu samouczka</span><div id="hok" role="group" aria-label="Okres">${OKR.map(([k,n])=>`<button type="button" data-ok="${k}">${n}</button>`).join('')}</div></div><div class="skf" id="ssm"></div></section>
 <div id="hko"><section class="pz" id="sli" aria-labelledby="slh"><h2 id="slh">Towary</h2><div class="sps" style="margin-top:10px"><table><thead><tr>${KOL.map(([k,n],i)=>`<th${i?' class="r"':' style="padding-left:12px"'}><button type="button" data-ss="${k}">${n}</button></th>`).join('')}</tr></thead><tbody id="htb"></tbody></table><p class="zpu" id="slp" hidden></p></div>
 <p class="dim" style="font-size:14px;margin-top:10px">Zysk to przychód ze sprzedaży minus średni koszt zakupu z opłatami za załadunek. Liczy się w dniu sprzedaży.</p></section>
 <section class="pz"><div class="sps" id="sde"><h2 id="sdn"></h2><div class="skf" id="sdk"></div><p class="uw" id="sdu" hidden></p>
@@ -42,7 +42,20 @@ if(!OKR.some(o=>o[0]===U.ok))U.ok='all';if(!KOL.some(o=>o[0]===U.so))U.so='z';
 const zapU=()=>{try{localStorage.setItem('sc-statystyki',JSON.stringify(U))}catch{}};
 let D=null,G=null,kiedy=0,trwa=false,blad='';
 const aktywna=()=>document.body.dataset.tab==='statystyki';
-const od=()=>U.ok==='all'?0:U.ok==='1'?new Date().setHours(0,0,0,0):Date.now()-U.ok*864e5;
+const od=()=>PR||U.ok==='all'?0:U.ok==='1'?new Date().setHours(0,0,0,0):Date.now()-U.ok*864e5;
+// na czas samouczka: wymyślone transakcje, gdy gracz nie ma żadnych, albo cały okres, gdy w wybranym nic nie ma; nic się nie zapisuje
+let PR=null;const dane=()=>PR?.D||D;
+function wzor(){
+  const tr=[],t0=Date.now()-6*864e5,mag={};
+  // [towar, skąd, dokąd, SCU, cena kupna, cena sprzedaży, godzina od początku]
+  for(const [n,a,b,q,k,s,h] of [['Medical Supplies','MIC-L1','ARC-L5',96,3700,5200,0],['Laranite','HUR-L1','CRU-L1',64,7300,7900,20],['Medical Supplies','MIC-L2','HUR-L5',128,3600,5000,44],['Medical Supplies','ARC-L2','ARC-L5',96,4300,5300,70],['Laranite','HUR-L1','ARC-L5',96,7500,8300,92],['Medical Supplies','MIC-L2','CRU-L1',192,3550,5400,118]]){
+    const op=q*20,kosz=q*k+op,at=t0+h*36e5;tr.push({n,m:a,at,kup:true,q,cena:k,op,z:0,zq:0,k:0},{n,m:b,at:at+54e5,kup:false,q,cena:s,op:0,z:q*s-kosz,zq:q,k:kosz})}
+  return {tr,mag};
+}
+function przyklad(wl){
+  if(!wl){if(PR){U.n=PR.n;PR=null;rysuj()}return}
+  if(PR||!D||D.tr.some(e=>e.at>=od()))return;PR={n:U.n,D:D.tr.length?null:wzor()};rysuj();
+}
 // podsumowanie listy transakcji: zysk tylko z tej części sprzedaży, której koszt zakupu jest znany
 function suma(l){
   const w={l,kq:0,kkw:0,sq:0,skw:0,op:0,z:0,zq:0,kosz:0,at:0};
@@ -52,9 +65,9 @@ function suma(l){
 const kaf=l=>l.map(([n,w,d])=>`<div><span>${n}</span><b>${w}</b><small>${d||''}</small></div>`).join('');
 const tran=n=>`${F(n)} ${odm(n,'transakcja','transakcje','transakcji')}`;
 function rysuj(){
-  sek.querySelectorAll('[data-ok]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ok===U.ok)));
+  sek.querySelectorAll('[data-ok]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ok===(PR?'all':U.ok))));$('spr').hidden=!PR?.D;
   sek.querySelectorAll('[data-ss]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ss===U.so)));
-  const gr=od(),l=(D?.tr||[]).filter(e=>e.at>=gr),w={};for(const e of l)(w[e.n]??=[]).push(e);
+  const gr=od(),l=(dane()?.tr||[]).filter(e=>e.at>=gr),w={};for(const e of l)(w[e.n]??=[]).push(e);
   const T=Object.entries(w).map(([n,x])=>({n,...suma(x)})),R=suma(l),naj=T.filter(x=>x.ma).sort((a,b)=>b.z-a.z)[0],mx=Math.max(1,...T.map(x=>x.z));
   set('ssm',kaf([['Zysk z handlu',R.ma?zn(R.z):'–',l.length?tran(l.length):''],['Zysk na SCU',R.ma?zn(R.zs):'–',R.mr!=null?`marża ${pr(R.mr)}`:''],['Sprzedane SCU',F(R.sq),R.op?`opłaty ${F(R.op)} aUEC`:''],['Najlepszy towar',naj?E(naj.n):'–',naj?`${zn(naj.z)} aUEC`:'']]));
   T.sort((a,b)=>U.so==='n'?a.n.localeCompare(b.n,'pl-PL'):(b[U.so]??-1e15)-(a[U.so]??-1e15));
@@ -72,7 +85,7 @@ function miejsca(id,l,kup){
 }
 function towar(x){
   $('sde').hidden=!x;if(!x)return;
-  $('sdn').textContent=x.n;const mg=D.mag[x.n]||0;
+  $('sdn').textContent=x.n;const mg=dane().mag[x.n]||0;
   set('sdk',kaf([['Zysk',x.ma?zn(x.z):'–',tran(x.l.length)],['Zysk na SCU',x.ma?zn(x.zs):'–',x.mr!=null?`marża ${pr(x.mr)}`:''],['Kupione SCU',F(x.kq),x.k!=null?`średnio po ${F(Math.round(x.k))}`:''],['Sprzedane SCU',F(x.sq),x.s!=null?`średnio po ${F(Math.round(x.s))}`:'']]));
   const bez=x.sq-x.zq,uw=[mg?`Jeszcze niesprzedane: ${F(mg)} SCU.`:'',bez>0?`Dla ${F(bez)} sprzedanych SCU nie znam kosztu zakupu, więc nie wliczam ich do zysku.`:''].filter(Boolean).join(' ');$('sdu').hidden=!uw;$('sdu').textContent=uw;
   const sp=x.l.filter(e=>!e.kup&&e.zq);
@@ -91,5 +104,6 @@ sek.querySelector('#sli thead').addEventListener('click',e=>{const k=e.target.da
 $('htb').addEventListener('click',e=>{const n=e.target.closest('tr')?.dataset.n;if(!n)return;const f=e.target.closest('button');U.n=n;zapU();rysuj();$('sde').scrollTop=0;if(f)$('htb').querySelector('tr.on button')?.focus({preventScroll:true});if(innerWidth<1180)$('sde').scrollIntoView()});
 new ResizeObserver(()=>{sek.style.setProperty('--sg',$('zk').offsetHeight+'px');if(aktywna()&&D)rysuj()}).observe(sek);
 const krok=()=>{if(H.gotowe&&aktywna())pobierz()};
+C.statystyki={przyklad,get D(){return D}};
 setInterval(krok,1000);addEventListener('hashchange',()=>{if(aktywna()&&D)rysuj();krok()});krok();
 });

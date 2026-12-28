@@ -283,7 +283,9 @@ async function zapisaneTrasy(q){
     return [k,{zysk:r.zysk,sprz:r.sprz,kup:r.kupione,wklad:r.wklad,czas:r.czas,godz:r.naGodz,cap:r.cap,ogr:['saldo','zapas','skup'].find(o=>ogr.has(o))||null,reszta:r.reszta.reduce((a,y)=>a+y.q,0)}]}))};
 }
 async function mojPlan(q){
-  const plan=db['plany/teraz'];if(!plan?.p?.length)return {p:[]};
+  // przyklad=towar,skąd,dokąd: trasa pokazywana w samouczku, nigdzie nie zapisywana
+  const pr=/^(\d+),(\d+),(\d+)$/.exec(q.get('przyklad')||'')?.slice(1).map(Number);
+  const plan=pr?{n:'',od:null,p:[['k',pr[1]],['s',pr[2]]].map(([k,t])=>({t,op:[{k,c:pr[0],q:null}]}))}:db['plany/teraz'];if(!plan?.p?.length)return {p:[]};
   const w=await swiezeOferty(),ids=[...new Set(plan.p.map(x=>x.t))].filter(i=>w.T[i]);kupiec.zmierz([54,...ids]);
   const b=q.get('budzet'),S=db['state/main'];
   return {...policzPlan(plan,{...w,prz:mojePrzeloty(w),dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
@@ -383,10 +385,10 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/narzedzia.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/samouczek.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');

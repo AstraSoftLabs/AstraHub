@@ -40,6 +40,7 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 | `centrum-lokalne/hangar.js` | zakładka „Hangar”: Twoje statki, ich stan, wyniki i zasięg oraz porównanie statków do kupienia |
 | `centrum-lokalne/zakladki.js` | pasek zakładek, ustawienia i zakładka „Postać” |
 | `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
+| `centrum-lokalne/samouczek.js` | samouczek zakładek (przycisk „?”): lista kroków i podświetlanie |
 
 ## Prywatność
 

@@ -278,7 +278,7 @@ function dopasuj(l,max){
   // środek przesunięty w prawo o pół legendy, żeby nie zasłaniała przystanków
   lec({x:w*cos+v*sin,y:v*cos-w*sin,z});
 }
-const zapTr=()=>{try{localStorage.setItem('centrum-mapa-trasa',widTr?'1':'0')}catch{}legenda()};
+const zapTr=()=>{if(!MP)try{localStorage.setItem('centrum-mapa-trasa',widTr?'1':'0')}catch{}legenda()};
 const czasT=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':`${Math.floor(m/60)} h ${m%60} min`};
 function szTrasy(){
   const T=TRA?.W;$('mok').innerHTML=sciezka([['G','Galaktyka'],['','Trasa']]);
@@ -286,14 +286,14 @@ function szTrasy(){
   const l=przyst(),
     // gdy nikt nie zmierzył odległości, liczy się ją z położeń na mapie
     q=o=>{while(o&&o.x==null&&o.p)o=U[o.sys].ix.get(o.p);return o?.x!=null?o:null},obok=j=>{const a=q(l[j-1].o);return !!a&&a===q(l[j].o)},odl=j=>{const s=l[j].s,a=q(l[j-1]?.o),b=q(l[j].o);return s.dyst??(a&&b&&a!==b&&a.sys===b.sys?Math.hypot(a.x-b.x,a.y-b.y):null)},dl=l.reduce((a,p,j)=>a+(j&&odl(j)||0),0),sek=T.czas?.sek??T.sek;
-  $('mtr').innerHTML=`<h2>Trasa</h2><p class="rod">${T.koniec?'Trasa skończona.':TRA.od?`W trakcie, przystanek ${(T.teraz??0)+1} / ${T.p.length}`:'Jeszcze nie rozpoczęta'}</p>
+  $('mtr').innerHTML=`<h2>Trasa</h2>${TRA.pr?'<span class="prl" style="display:inline-block;margin-top:8px">Przykład, zniknie po zamknięciu samouczka</span>':''}<p class="rod">${T.koniec?'Trasa skończona.':TRA.od?`W trakcie, przystanek ${(T.teraz??0)+1} / ${T.p.length}`:'Jeszcze nie rozpoczęta'}</p>
 ${da([[T.koniec?'Zarobek':'Zysk z trasy',`${T.zysk<0?'−':''}${F(Math.abs(Math.round(T.zysk)))} aUEC`],sek&&['Czas','ok. '+czasT(sek)],dl>0&&['Długość lotów','ok. '+Gm(dl)]])}
 <ol class="mtp">${l.map((p,j)=>{const s=p.s,b=stanO(p.i);return `${j?`<li class="lo">${s.dyst===0?'To samo miejsce':odl(j)!=null?`Lot ${s.dyst==null?'ok. ':''}${Gm(odl(j))}${s.lot?`, ok. ${czasT(s.lot)}`:''}`:obok(j)?'Przy tej samej planecie':'Odległość nieznana'}</li>`:''}<li class="${b==='byl'?'got':b==='teraz'?'ter':''}"><button type="button"${p.o?` data-sz="${E(JSON.stringify([p.o.sys,p.o.id]))}"`:' disabled'}><i>${p.i+1}</i><b>${E(p.o?.n||s.n)}</b>${s.op.map(o=>`<small>${o.stan==='zrobione'?'✓ ':''}${o.cg?'Kupione':o.k==='k'?'Kup':'Sprzedaj'} ${F(Math.round(o.q||0))} SCU ${E(o.n||'')}</small>`).join('')}${p.o?'':'<small>Nie ma tego miejsca na mapie.</small>'}</button></li>`}).join('')}</ol>
 <div class="mpr"><button type="button" class="main" data-tr="fit">Pokaż całą trasę</button><button type="button" data-tr="wid">${widTr?'Ukryj na mapie':'Pokaż na mapie'}</button><a class="btn" href="#handel">Zmień w Handlu</a></div>`;
 }
 // raz na sekundę: czy trasa się zmieniła, na przykład po transakcji w grze
 function krokTr(){
-  if(!D||!C.zasoby?.trasaM)return;const n=C.zasoby.trasaM(),b=JSON.stringify([n.od,n.n,n.W]);if(b===trB)return;trB=b;const byla=!!TRA?.W;TRA=n;if(byla!==!!n.W)legenda();
+  if(!D||!C.zasoby?.trasaM)return;let n=C.zasoby.trasaM();if(n.pr&&MP?.n!=='trasa')n={od:null,n:0,W:null};const b=JSON.stringify([n.od,n.n,n.W]);if(b===trB)return;trB=b;const byla=!!TRA?.W;TRA=n;if(byla!==!!n.W)legenda();if(MP?.n==='trasa'&&!byla&&n.W){pokazTr();return}
   if(wyb==='T'){const y=$('mtr').scrollTop,a=[...$('mtr').querySelectorAll('button')].indexOf(document.activeElement);szTrasy();$('mtr').scrollTop=y;if(a>=0)$('mtr').querySelectorAll('button')[a]?.focus({preventScroll:true})}rysuj();
 }
 $('mtb').addEventListener('click',()=>pokazTr());
@@ -403,6 +403,22 @@ function szukaj(){
 }
 $('msq').addEventListener('input',szukaj);$('msq').addEventListener('keydown',e=>{if(e.key==='Enter')$('mwy').querySelector('button')?.click();if(e.key==='Escape'){e.target.value='';szukaj()}});
 
+// ---------- samouczek: na czas kroku pokazuje galaktykę, przykładowe miejsce albo trasę, a potem przywraca widok gracza
+let MP=null;
+function przyklad(wl){
+  if(wl){if(MP||!D)return;MP={k:W?.k||'',K:{...K},wyb:panel()?wyb:null,tr:widTr,n:null,zm:false};if(!C.zasoby?.trasaM().n)C.zasoby?.przyklad(true,true);return}
+  if(!MP)return;const m=MP;MP=null;widTr=m.tr;zapTr();krokTr();if(!m.zm)return;zamknijP();
+  const po=()=>{cancelAnimationFrame(ANIM.t);Object.assign(K,m.K);ust();const [k,...r]=(m.wyb||'').split(':'),o=k==='S'?SY[r[0]]:U[k]?.ix.get(r.join(':'));if(m.wyb==='T')pokazTr();else if(o)wybierz(o,false);rysuj()};
+  if(m.k)wejdz(m.k,po,false);else{wyjdz();po()}
+}
+function widok(n){
+  if(!MP||MP.n===n)return;MP.n=n;MP.zm=true;krokTr();
+  if(n==='trasa')return pokazTr();
+  const tu=jestem(),skl=o=>o?.t==='st'&&o.T?.some(t=>t[0]==='commodity'),k=MP.k||tu?.sys||'STANTON';
+  if(n==='miejsce'){const o=skl(tu)?tu:U.STANTON?.L.find(skl);if(o)idz(o.sys,o.id);return}
+  zamknijP();if(n==='galaktyka')W?wyjdz():calosc();else if(W?.k===k)calosc();else wejdz(k);
+}
+
 // ---------- rozmiar i start
 function rozmiar(){const n=document.querySelector('#zk').offsetHeight;sek.style.setProperty('--mg',n+'px');const r=kv.getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);if(!r.width||r.width===SZ&&r.height===WY&&d===DPR)return;const pierw=!SZ;SZ=r.width;WY=r.height;DPR=d;kv.width=Math.round(SZ*d);kv.height=Math.round(WY*d);tloG=null;if(pierw&&D)calosc(false);else rysuj(true)}
 new ResizeObserver(rozmiar).observe(kv);
@@ -413,7 +429,7 @@ function doGracza(anim=true){const k=jestem()?.sys||'STANTON';wszedl=false;autoK
 for(const z of ['pointerdown','wheel','keydown'])sek.addEventListener(z,()=>{ruchT=Date.now()},{passive:true,capture:true});
 const krok=()=>{if(!H.gotowe||!aktywna())return;rozmiar();if(!D){if(!blad)wczytaj();return}const o=jestem(),k=o?ID(o):'';$('mzt').disabled=!o;$('mzt').title=o?`Pokaż na mapie: ${o.n}`:'Nie wiem, gdzie jesteś. Uruchom grę i poczekaj, aż panel się połączy.';if(k!==tuB){tuB=k;legenda();rysuj()}krokTr();
   if(czekaSt){const {sys,t}=czekaSt,k=sys?D.S.find(s=>s.n===sys)?.k:Object.keys(U).find(q=>U[q].L.some(o=>o.T?.some(x=>x[2]===t)));czekaSt=null;wszedl=false;if(k)dajUklad(k).then(u=>idz(k,u.L.find(o=>o.T?.some(x=>x[2]===t))?.id),()=>idz(k))}
-  else if(czekaTr){czekaTr=wszedl=false;pokazTr()}else if(panel())wszedl=false;else if(wszedl||o&&o.sys!==autoK&&Date.now()-ruchT>2e4)doGracza()};
+  else if(czekaTr){czekaTr=wszedl=false;pokazTr()}else if(MP||panel())wszedl=false;else if(wszedl||o&&o.sys!==autoK&&Date.now()-ruchT>2e4)doGracza()};
 setInterval(krok,1000);addEventListener('hashchange',()=>{wszedl=aktywna();krok();rysuj()});krok();document.fonts?.ready.then(()=>rysuj());
-C.mapa={stacja(sys,t){czekaSt={sys,t};krok()},trasa(){czekaTr=true;krok()},K,idz,get W(){return W},get wyb(){return wyb},get lista(){return lista},get D(){return D},get U(){return U},jestem};
+C.mapa={przyklad,widok,get zajeta(){return !D||wszedl||czekaTr||!!czekaSt||!!panel()},stacja(sys,t){czekaSt={sys,t};krok()},trasa(){czekaTr=true;krok()},K,idz,get W(){return W},get wyb(){return wyb},get lista(){return lista},get D(){return D},get U(){return U},jestem};
 });

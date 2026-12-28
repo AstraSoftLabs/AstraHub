@@ -15,20 +15,20 @@ html:has(.szuf[open]){overflow:hidden}
 .wyk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;margin-top:14px}.wyk section{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#121c3d,#0c1430);padding:16px 18px 12px}
 .wyk h3{margin:0;font-size:19px}.wyk .gl{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;min-height:46px}.wyk .gl select{width:auto;flex:0 1 auto;max-width:100%}.wyk select{height:44px}
 .wk{position:relative;margin-top:8px}.wk svg{display:block;width:100%;height:210px;outline-offset:2px}.wk text{fill:var(--dim);font-size:13px;font-family:inherit}
-.wk .tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--ink);color:var(--dark);border-radius:4px;padding:7px 11px;font-size:14px;line-height:1.35;max-width:230px;z-index:2}.wk .tip b{display:block;font-size:17px}
+.wk .tip{position:absolute;top:0;left:0;pointer-events:none;background:linear-gradient(180deg,#1b2850,#0b1228);color:var(--dim);border:1px solid var(--cyan);border-radius:12px;box-shadow:0 10px 30px #000b;padding:10px 14px;font-size:14px;line-height:1.4;max-width:250px;z-index:2;font-variant-numeric:tabular-nums}.wk .tip b{display:block;font-size:19px;line-height:1.2;margin-bottom:3px;color:var(--ink)}
 .leg{display:flex;gap:18px;font-size:14px;color:var(--dim)}.leg i{display:inline-block;width:16px;height:3px;margin-right:7px;vertical-align:middle}
 body:not([data-tab=zasoby]) .uch:not([data-na]),body:not([data-tab=hangar]) .uch[data-na]{display:none}@media(max-width:1180px){.uch{padding:16px 5px;font-size:15px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){.szuf[open]{animation:none}}
 @media(max-width:560px){.szuf>div{padding-inline:16px}}
 /* skala zakładek Handel i Statystyki; pasek zakładek zostaje w pełnym rozmiarze */
-:root{--sk:.75}.ust+.ust{margin-top:14px}`;
+:root{--sk:.75}`;
 document.head.append(st);
 // cofanie zostaje przy dzienniku, na wypadek błędnego wpisu
 $('logh').querySelector('h2').after($('undo'));$('undo').style.margin='0 0 14px';
 
 // ---------- sygnał, gdy kończy się skok, załadunek albo rozładunek; przełącznik jest w ustawieniach
 let dzA=null,dzOn=localStorage.getItem('sc-dzwonek')!=='0',dzL=0,dzQ=0,dzP=0;
-$('uhf').insertAdjacentHTML('beforebegin','<label class="ust"><b>Sygnał dźwiękowy</b><input type="checkbox" role="switch" id="dzw" aria-describedby="dzwd"><small id="dzwd">Gra, gdy kończy się skok, załadunek albo rozładunek. Po otwarciu panelu kliknij raz w dowolnym miejscu strony, bo wcześniej przeglądarka blokuje dźwięk.</small></label>');$('dzw').checked=dzOn;
+$('uhf').insertAdjacentHTML('beforebegin','<label class="ust"><b>Sygnał dźwiękowy</b><input type="checkbox" role="switch" id="dzw" aria-describedby="dzwd"><small id="dzwd">Koniec skoku, załadunku lub rozładunku. Po otwarciu panelu kliknij raz na stronie, żeby odblokować dźwięk.</small></label>');$('dzw').checked=dzOn;
 // przeglądarka pozwala na dźwięk dopiero po pierwszym kliknięciu na stronie
 const dzBudz=async()=>{try{dzA??=new AudioContext();if(dzA.state!=='running')await dzA.resume()}catch{}};
 // komputer pokładowy: dwa krótkie sygnały i trzeci wyższy, z cichym echem
