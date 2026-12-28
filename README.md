@@ -26,6 +26,8 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 | `centrum-lokalne/automat.mjs` | zamienia zmiany salda i wpisy z logu na zakupy, sprzedaże i zlecenia |
 | `centrum-lokalne/zasoby.js` | zakładka „Handel”: zasoby, średnie ceny, spread i własna trasa z wieloma przystankami |
 | `centrum-lokalne/statystyki.js` | zakładka „Statystyki”: zysk, średnie ceny, stacje i transakcje dla każdego towaru |
+| `centrum-lokalne/mapa.js` | zakładka „Mapa”: układy, tunele, planety i miejsca ze szczegółami |
+| `centrum-lokalne/mapa.mjs` | dane mapy z UEX i ARK Starmap |
 | `centrum-lokalne/plan.mjs` | liczy własną trasę i odhacza jej kroki na podstawie dziennika |
 | `centrum-lokalne/kiosk.mjs`, `kiosk.ps1` | opcjonalny odczyt zapasu z kiosku: zrzut okna gry, rozpoznanie tekstu przez Windows, skasowanie zrzutu; domyślnie wyłączony |
 | `centrum-lokalne/trasy.mjs` | liczy trasy z cen UEX |
@@ -34,7 +36,7 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 | `centrum-lokalne/statki.mjs` | katalog i szczegóły statków |
 | `centrum-lokalne/lokalne.js` | dokłada do strony dane na żywo |
 | `centrum-lokalne/jezyk.mjs`, `jezyk.js`, `en.json` | wersja angielska: słownik i przełącznik PL/EN; nowy tekst w kodzie wymaga wpisu w `en.json` |
-| `centrum-lokalne/handel.js` | zakładka „Handel old”: stała trasa, skoki, potencjalne trasy, statystyki |
+| `centrum-lokalne/handel.js` | części wspólne zakładek: wysuwane panele, wykresy, sygnał dźwiękowy |
 | `centrum-lokalne/zakladki.js` | zakładki „Postać” i „Hangar” |
 | `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
 
@@ -44,7 +46,7 @@ Saldo, dziennik i hasło telemetrii zapisują się tylko w folderze `centrum-lok
 
 ## Źródła danych
 
-Ceny i zapasy pochodzą od graczy ([UEX](https://uexcorp.space), [SC Trade Tools](https://sc-trade.tools)), a nazwy towarów z [Star Citizen Wiki](https://api.star-citizen.wiki). Mogą być nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
+Ceny i zapasy pochodzą od graczy ([UEX](https://uexcorp.space), [SC Trade Tools](https://sc-trade.tools)), a nazwy towarów z [Star Citizen Wiki](https://api.star-citizen.wiki). Dane mapy pochodzą z UEX i [ARK Starmap](https://robertsspaceindustries.com/starmap). Mogą być nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
 
 To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.
 

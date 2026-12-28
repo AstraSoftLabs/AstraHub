@@ -49,10 +49,15 @@ CO WARTO WIEDZIEĆ
   You can switch the panel to English in the top right corner (EN).
 - Zakładka Statystyki pokazuje dla każdego towaru zysk, średnie ceny, stacje
   i transakcje.
+- Zakładka Mapa otwiera się na układzie, w którym jesteś, a bez połączenia
+  z grą na Stanton. Są na niej wszystkie układy i tunele. Kółko myszy
+  przybliża, a kliknięcie układu, planety lub stacji otwiera szczegóły.
+  „Trasa” na mapie albo „Na mapie” w Handlu pokazuje ułożoną trasę.
+- Zapisane trasy (przycisk przy prawej krawędzi) pokazują potencjalny zysk
+  i średni czas. Czas pochodzi z Twoich przelotów, a gdy ich brak, z szacunku.
 - Nad trasą widać cargo statku. „Sync cargo” dodaje je do trasy jako już kupione.
 - Zębatka w prawym górnym rogu otwiera ustawienia. Po włączeniu funkcji
-  eksperymentalnych zobaczysz też zakładki Postać, Hangar, Narzędzia i Handel old
-  (poprzedni handel: stała trasa, skoki, statystyki).
+  eksperymentalnych zobaczysz też zakładki Postać, Hangar i Narzędzia.
 - Ceny i zapasy pochodzą od graczy (UEX i SC Trade Tools), więc mogą być
   nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
 - Handlowałeś przy wyłączonym panelu? Transakcje dopiszą się same z logu gry
@@ -60,8 +65,7 @@ CO WARTO WIEDZIEĆ
   (zakładka Handel, "Szczegóły gry").
 - Ceny odświeżają się same co godzinę z UEX i SC Trade Tools. Możesz też pobrać
   je przyciskiem "Odśwież ceny" w zakładce Handel.
-- Sygnał na koniec odliczania włączysz przyciskiem pod licznikiem
-  w zakładce Handel old.
+- Sygnał na koniec odliczania włączysz lub wyłączysz w ustawieniach (zębatka).
 - Twoje saldo, dziennik i hasło zostają na tym komputerze, w folderze
   "centrum-lokalne\dane". Nie wysyłaj nikomu tego folderu.
   Po instalacji z pliku MSI leży on w:
@@ -73,6 +77,7 @@ GDY COŚ NIE DZIAŁA
   czarne okno z paska zadań, tam jest opisany powód.
 - "Czekam na grę": sprawdź, czy gra działa i Game Telemetry jest na Yes.
 - "Hasło nie pasuje": skopiuj hasło z gry jeszcze raz.
+  Hasło zmienisz też w każdej chwili w ustawieniach (zębatka).
 
 WERSJA ZIP (dla osób, które mają Node.js 22 lub nowszy)
 Rozpakuj cały ZIP do zwykłego folderu i uruchom "Uruchom centrum.cmd"

@@ -34,7 +34,7 @@ const css=`#lg{container:gra/inline-size;margin-top:18px}#lg:empty{display:none}
 #ld input{background:#fff;color:var(--dark);border-color:#8d6a45}#ld label{color:var(--dark);flex:0 1 170px}
 .na-zywo #balb,.na-zywo #addl{display:none}
 #lp{margin-top:14px}#lp ol{margin:0 0 12px;padding-left:22px}`;
-const html=`<div><div id="lh"><h2 id="ls">Łączę z grą…</h2><div class="flex"><button id="lsy">Synchronizuj transakcje</button><button id="lu">Odśwież ceny z UEX</button><button id="lsctt">Odśwież z SC Trade Tools</button><button id="lc" hidden>Zmień hasło</button></div></div><p id="lsv" role="alert" hidden>Działa stara wersja panelu, więc nowe opcje i filtry nie są uwzględniane. Kliknij jeszcze raz „Uruchom centrum.cmd”, żeby uruchomić nową. Dane zostaną.</p><p id="lal" role="alert"></p><p id="lm" class="dim" role="status"></p>
+const html=`<div><div id="lh"><h2 id="ls">Łączę z grą…</h2><div class="flex"><button id="lsy">Synchronizuj transakcje</button><button id="lu">Odśwież ceny z UEX</button><button id="lsctt">Odśwież z SC Trade Tools</button></div></div><p id="lsv" role="alert" hidden>Działa stara wersja panelu, więc nowe opcje i filtry nie są uwzględniane. Kliknij jeszcze raz „Uruchom centrum.cmd”, żeby uruchomić nową. Dane zostaną.</p><p id="lal" role="alert"></p><p id="lm" class="dim" role="status"></p>
 <div id="lp" hidden><ol><li>W grze otwórz Options, Comms, FOIP, VR &amp; Head Tracking i przewiń na koniec.</li><li>Ustaw Game Telemetry na Yes. Local Services Access zostaw na Local Only.</li><li>Kliknij Game Telemetry Passphrase, żeby skopiować hasło, i wklej je tutaj.</li></ol>
 <form id="lf" class="flex" style="max-width:560px"><label for="lpw">Hasło telemetrii z gry<input id="lpw" type="password" autocomplete="off" maxlength="128"></label><button class="main">Połącz</button></form></div>
 <div id="lg"></div><form id="ld" hidden><b id="lt"></b><div class="flex"><label for="lq">Liczba SCU<input id="lq" inputmode="numeric" autocomplete="off"></label><button class="main">Zapisz</button><button type="button" id="ln0">To nie był handel</button></div></form></div>`;
@@ -43,13 +43,13 @@ const pct=x=>x==null?'brak danych':Math.round(x*100)+'%';
 const QS={3:'Celowanie',4:'W skoku',5:'Studzenie napędu'};
 const ST={laczy:'Łączę z grą…',czeka:'Łączę z grą…',haslo:'Połącz panel z grą','zle-haslo':'Hasło nie pasuje','brak-gry':'Czekam na grę',cisza:'Gra nie wysyła danych','blad-danych':'Nieznany format danych'};
 const HINT={'zle-haslo':'Skopiuj hasło z gry jeszcze raz.','brak-gry':'Uruchom grę i sprawdź, czy opcja Game Telemetry jest ustawiona na Yes. Panel połączy się sam.',cisza:'To normalne podczas ładowania. Panel czeka na kolejne dane.','blad-danych':'Gra mogła zmienić telemetrię w nowym patchu. Panel działa dalej bez danych na żywo.'};
-let edit=false,lgH='';
+let lgH='';
 const ig=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,IG={miejsce:ig('M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12ZM12 11.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z'),skok:ig('M4 6l6 6-6 6M12 6l6 6-6 6'),statek:ig('M12 3l4 8 5 5v3l-6-2h-6l-6 2v-3l5-5ZM12 8v4'),paliwo:ig('M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M8 7h4M15 11h2a2 2 0 0 1 2 2v3a1.500 1.500 0 0 0 3 0V9l-3-3'),zlec:ig('M8 4h8v3H8ZM8 5H5v16h14V5h-3M9 12h6M9 16h4'),uwaga:ig('M12 3 22 20H2ZM12 10v4M12 17v.1')};
 function draw(){
   if(!H)return;const {E,F,R}=H,l=live,ok=l.status==='ok';
   $('ls').textContent=off?'Serwer panelu nie działa':ok?(l.gra===3?'Połączono z grą':'Połączono, gra jest w menu lub się ładuje'):ST[l.status]||'Brak połączenia';
-  const need=l.status==='haslo'||l.status==='zle-haslo'||edit;
-  $('lp').hidden=off||!need;$('lc').hidden=off||need;
+  const need=l.status==='haslo'||l.status==='zle-haslo';
+  $('lp').hidden=off||!need;
   if(off)$('lm').textContent='Uruchom ponownie plik „Uruchom centrum.cmd”. Nie wpisuj teraz zmian.';
   else if(!$('lm').dataset.k)$('lm').textContent=HINT[l.status]||'';
   const c=[],d=[],pal=ok&&!off&&l.gra===3?window.centrumLokal.paliwo?.():null;
@@ -61,8 +61,8 @@ function draw(){
     const czas=t=>t<60?Math.round(t)+' s':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
     let sk='';if(l.qt&&(QS[l.qt.state]||l.qt.dest)){const o=[l.qt.dest?QS[l.qt.state]:'',l.qt.dist>0?(l.qt.dist/1e9).toLocaleString('pl-PL',{maximumFractionDigits:1})+' Gm':''].filter(Boolean).join(' · ');
       sk=`<div class="gs"><div class="gn">${IG.skok}Skok kwantowy</div><b><span>${E(l.qt.dest||QS[l.qt.state])}</span>${l.qt.eta>0?`<span>${czas(l.qt.eta)}</span>`:''}</b>${o?`<p>${E(o)}</p>`:''}</div>`}
-    const h=l.loc?.h||[],tu=h.length&&h.join(' ').toLowerCase().includes(H.info().pl[0].toLowerCase()),gdz=h.slice(0,-1).filter((n,i)=>n!==h[i+1]+' System').join(', ');
-    if(l.loc||sk)kaf('miejsce','Gdzie jesteś',`<h3>${E(h.at(-1)||'Nieznane miejsce')}</h3><div class="gz">${tu?z('tu','Miejsce następnego kroku'):''}${gdz?z('',gdz):''}${l.loc?.arm?z('','Strefa bez broni'):''}</div>${sk}`);
+    const h=l.loc?.h||[],gdz=h.slice(0,-1).filter((n,i)=>n!==h[i+1]+' System').join(', ');
+    if(l.loc||sk)kaf('miejsce','Gdzie jesteś',`<h3>${E(h.at(-1)||'Nieznane miejsce')}</h3><div class="gz">${gdz?z('',gdz):''}${l.loc?.arm?z('','Strefa bez broni'):''}</div>${sk}`);
     if(l.veh)kaf('statek','Statek',`<h3>${E(l.veh.name||'Nieznany')}</h3><p>${l.veh.landed?'Wylądował':'Prędkość '+Math.round(l.veh.speed)+' m/s'}</p>${pas('Kadłub',l.veh.health)}${pas('Osłony',l.veh.sh)}`);
     if(l.veh||pal)kaf('paliwo','Paliwo',`${l.veh?pas('Kwantowe',l.veh.qf)+pas('Wodór',l.veh.h2):''}${pal?`<div class="${l.veh?'gs':''}"><b><span>Następny skok</span></b><div class="gz">${z({ok:'ok',styk:'zle',zle:'zle'}[pal.k]||'',pal.t)}</div><p>${E(pal.o+(l.veh?.qf!=null?'':' Według ostatniego odczytu paliwa ze statku.'))}</p></div>`:''}`);
     if(l.con)d.push(`<div><div class="gn">${IG.zlec}Śledzony kontrakt</div><b>${E(l.con.title)}</b>${l.con.obj||l.con.total?`<p>${E([l.con.obj,l.con.total?`${l.con.done} z ${l.con.total} celów`:''].filter(Boolean).join(' · '))}</p>`:''}</div>`);
@@ -91,8 +91,7 @@ window.centrumHook=h=>{
   H=h;
   const st=document.createElement('style');st.textContent=css;document.head.append(st);
   const s=document.createElement('section');s.className='band';s.id='live';s.innerHTML=html;$('top').after(s);
-  $('lf').addEventListener('submit',async e=>{e.preventDefault();const v=$('lpw').value.trim();if(!v)return;try{await api('/api/haslo',{haslo:v});$('lpw').value='';edit=false;live={status:'czeka'};draw()}catch(x){note(x.message)}});
-  $('lc').addEventListener('click',()=>{edit=true;draw();$('lpw').focus()});
+  $('lf').addEventListener('submit',async e=>{e.preventDefault();const v=$('lpw').value.trim();if(!v)return;try{await api('/api/haslo',{haslo:v});$('lpw').value='';live={status:'czeka'};draw()}catch(x){note(x.message)}});
   $('lu').addEventListener('click',async()=>{$('lu').disabled=true;note('Pobieram ceny…');try{const j=await api('/api/ceny',{});if(!j.error){await load();window.centrumLokal.poCenach?.()}note(j.error||(j.nowe?`Zaktualizowane ceny: ${j.nowe}.`:'UEX nie ma nowszych cen niż zapisane.'))}catch(x){note('Nie udało się pobrać cen.')}$('lu').disabled=false});
   $('lsctt').addEventListener('click',async()=>{$('lsctt').disabled=true;note('Pobieram zgłoszenia z SC Trade Tools…',3e4);
     try{const j=await api('/api/sctt',{});if(!j.error){await load();window.centrumLokal.poCenach?.()}

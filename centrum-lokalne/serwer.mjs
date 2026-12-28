@@ -13,7 +13,8 @@ import {kioski} from './kiosk.mjs';
 import {poAngielsku,daneEn,czyEn} from './jezyk.mjs';
 import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,TRASY} from './automat.mjs';
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
-import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan} from './plan.mjs';
+import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty} from './plan.mjs';
+import {mapy} from './mapa.mjs';
 import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny} from './trasy.mjs';
 
 const DIR=path.dirname(fileURLToPath(import.meta.url));
@@ -210,6 +211,7 @@ setInterval(()=>{
 
 // ---------- ceny i trasy z UEX (wysyłane są wyłącznie zapytania o ceny, bez danych gracza)
 const kupiec=trasy(path.join(DATA,'uex'));
+const mapa=mapy(path.join(DATA,'uex'));
 let uexLast=0;
 const dopisz=()=>{const n=kupiec.uzupelnij(db);if(n)zapisz(n.next);return n?.nowe||0};
 async function ceny(){
@@ -257,11 +259,20 @@ async function doTrasy(){
   const byl=db['plany/teraz']||{n:'',od:null,p:[]},p=zCargo(byl,db,kupiec.dane,logGry.cargo()),zmiana=JSON.stringify(p)!==JSON.stringify(byl);
   if(zmiana)zapisz({...db,'plany/teraz':p});return {rev,zmiana,ile:mojeCargo().ile};
 }
+const mojePrzeloty=w=>przeloty(ustal(transakcje(db,w.T,w.C,true),kupiec.dane?.P||[]));
+// zapisane trasy: zysk przy obecnych cenach i zapasach oraz średni czas
+async function zapisaneTrasy(q){
+  const l=Object.entries(db).filter(([k,x])=>k.startsWith('plany/')&&k!=='plany/teraz'&&x?.p?.length),w=await swiezeOferty(),b=q.get('budzet'),S=db['state/main'],statek=statekTras();
+  kupiec.zmierz([54,...new Set(l.flatMap(([,x])=>x.p.map(s=>s.t)).filter(i=>w.T[i]))]);
+  const budzet=b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):S?.bal==null?1e10:doWydania(S),prz=mojePrzeloty(w);
+  return {licze:kupiec.mierzy,r:Object.fromEntries(l.map(([k,x])=>{const r=policzPlan({...x,od:null},{...w,tr:[],prz,dyst:kupiec.dyst,wzor:kupiec.wzor,statek,budzet}),ogr=new Set(r.p.flatMap(s=>s.op.filter(o=>o.k==='k').map(o=>o.ogr)));
+    return [k,{zysk:r.zysk,sprz:r.sprz,kup:r.kupione,wklad:r.wklad,czas:r.czas,godz:r.naGodz,cap:r.cap,ogr:['saldo','zapas','skup'].find(o=>ogr.has(o))||null,reszta:r.reszta.reduce((a,y)=>a+y.q,0)}]}))};
+}
 async function mojPlan(q){
   const plan=db['plany/teraz'];if(!plan?.p?.length)return {p:[]};
   const w=await swiezeOferty(),ids=[...new Set(plan.p.map(x=>x.t))].filter(i=>w.T[i]);kupiec.zmierz([54,...ids]);
   const b=q.get('budzet'),S=db['state/main'];
-  return {...policzPlan(plan,{...w,dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
+  return {...policzPlan(plan,{...w,prz:mojePrzeloty(w),dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
 }
 
 // ---------- skoki: po sprzedaży panel sam wybiera najlepszy odcinek ze stacji, na której stoi gracz
@@ -338,10 +349,10 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/narzedzia.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/narzedzia.js"></script>');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
@@ -353,8 +364,11 @@ const srv=http.createServer(async(req,res)=>{
       if(u==='/api/trasy')return send(res,200,await listaTras(new URL(req.url,URL0).searchParams));
       if(u==='/api/zasoby')return send(res,200,await zasoby());
       if(u==='/api/statystyki')return send(res,200,historia(db,kupiec.dane||{}));
+      if(u==='/api/zapisane')return send(res,200,await zapisaneTrasy(new URL(req.url,URL0).searchParams));
       if(u==='/api/plan')return send(res,200,await mojPlan(new URL(req.url,URL0).searchParams));
       if(u==='/api/skoki')return send(res,200,await listaSkokow(new URL(req.url,URL0).searchParams));
+      if(u==='/api/mapa')return send(res,200,await mapa.galaktyka());
+      if(u==='/api/mapa/uklad'){const w=await mapa.uklad(String(new URL(req.url,URL0).searchParams.get('k')||''));return send(res,w?200:404,w||{error:'brak'})}
       if(u==='/api/db')return send(res,200,{rev,docs:db});
       if(u==='/api/live')return send(res,200,{stara:stara(),rev,auto:1,kiosk:kiosk.stan(),cargo:mojeCargo(),stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live});
       return send(res,404,{error:'brak'});

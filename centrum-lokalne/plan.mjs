@@ -124,7 +124,28 @@ export function faktyczne(plan,tr){
   }
   return {w,ost,uz};
 }
-export function policzPlan(plan,{T,C,O,dyst,wzor,statek,budzet,tr=[]}){
+// Własne przeloty: od ostatniej transakcji na jednej stacji do pierwszej na następnej, więc z załadunkiem przed startem.
+// Kierunek bez znaczenia. Dłuższe niż godzina to raczej przerwa w grze. tr musi mieć też transakcje z nieznanych stacji (puste t).
+export function przeloty(tr){
+  const w={};
+  tr.forEach((e,i)=>{const a=tr[i-1];if(!a||a.t.length!==1||e.t.length!==1||a.t[0]===e.t[0]||e.at-a.at>36e5)return;
+    const x=w[[a.t[0],e.t[0]].sort((p,q)=>p-q).join('-')]??={s:0,n:0};x.s+=(e.at-a.at)/1e3;x.n++});
+  return Object.fromEntries(Object.entries(w).map(([k,x])=>[k,{sek:x.s/x.n,n:x.n}]));
+}
+// Średni czas trasy: odcinki, które gracz już latał, z jego średniej, reszta z szacunku lotu i załadunku. wl z z = ile odcinków z własnych przelotów.
+function czasTrasy(p,prz){
+  let sek=0,wl=0,z=0;const brak=[];
+  p.forEach((s,i)=>{
+    const l=s.op.filter(o=>o.q&&o.stan!=='zrobione').map(o=>s.auto?o.lad||0:null),nast=p[i+1],ost=nast?l.pop()??(s.op.some(o=>o.q&&!s.auto)?null:0):0;
+    if(l.includes(null))brak.push({k:'reczny',a:s.n});else sek+=l.reduce((a,b)=>a+b,0);
+    if(!nast||s.t===0)return;
+    if(nast.t===s.t){if(ost==null)brak.push({k:'reczny',a:s.n});else sek+=ost;return}
+    z++;const ja=prz[[s.t,nast.t].sort((a,b)=>a-b).join('-')];
+    if(ja){sek+=ja.sek;wl++}else if(nast.lot==null||nast.sys!==s.sys)brak.push({k:'lot',a:s.n,b:nast.n});else if(ost==null)brak.push({k:'reczny',a:s.n});else sek+=nast.lot+ost;
+  });
+  return {sek:brak.length||!sek?null:sek,wl,z,brak};
+}
+export function policzPlan(plan,{T,C,O,dyst,wzor,statek,budzet,tr=[],prz={}}){
   const of=new Map(O.map(o=>[`${o.kup?'k':'s'}-${o.t}-${o.c}`,o])),cap=statek.cap,{w:fakt,ost}=faktyczne(plan,tr);
   const klT=o=>o.c||'?'+(o.n||''),pok=new Map(),suma=()=>[...pok.values()].reduce((a,x)=>a+x.q,0); // towar → {q, koszt}
   const kroki=plan.p.flatMap((p,i)=>p.op.map((o,j)=>({...o,i,j,t:p.t})));
@@ -174,6 +195,7 @@ export function policzPlan(plan,{T,C,O,dyst,wzor,statek,budzet,tr=[]}){
     });
     return {t:p.t,n:t.n,pl:t.pl,sys:t.sys,auto:t.auto,dyst:d,lot:L,uw,op,suma:suma(),lad:[...pok].map(([c,x])=>({c,n:x.n,q:x.q}))};
   });
-  return {p:wyn,zysk,sprz,kupione,wklad:budzet-min,sek:znany&&sek?sek:null,godz:znany&&sek&&sprz?zysk/sek*3600:null,dyst:droga,reszta:[...pok].map(([,x])=>({n:x.n,q:x.q})),
+  const cz=czasTrasy(wyn,prz);
+  return {p:wyn,czas:cz,naGodz:cz.sek&&sprz?zysk/cz.sek*3600:null,zysk,sprz,kupione,wklad:budzet-min,sek:znany&&sek?sek:null,godz:znany&&sek&&sprz?zysk/sek*3600:null,dyst:droga,reszta:[...pok].map(([,x])=>({n:x.n,q:x.q})),
     od:plan.od||null,ruszone,teraz,koniec:!!plan.od&&teraz==null&&kroki.length>0,cap};
 }
