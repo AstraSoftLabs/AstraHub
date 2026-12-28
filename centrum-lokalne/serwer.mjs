@@ -15,6 +15,7 @@ import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTr
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
 import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku} from './plan.mjs';
 import {mapy} from './mapa.mjs';
+import {frakcje} from './frakcje.mjs';
 import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny} from './trasy.mjs';
 
 const DIR=path.dirname(fileURLToPath(import.meta.url));
@@ -59,6 +60,21 @@ function zeStatkiem(next){
 function statekO(t){
   const w={};for(const k in stan.statki)w[k]=stan.statki[k].t;for(const x of logGry.stan()?.statki||[])w[x.id]=Math.max(w[x.id]||0,x.t);
   const id=statekWtedy(w,t,Date.now()),s=id&&db['ships/'+id];return s&&s.own!=='no'?id:null;
+}
+// Reputacja u frakcji; wynik dla Red Wind trafia też do stanu, bo od niego zależy lista zleceń dla rangi
+async function reputacja(){
+  const zl=logGry.zakonczone(),w=await rep.stan(zl||[],db['state/frakcje']||{}),rw=w.frakcje.find(f=>/^Red Wind/.test(f.n)),s=db['state/main'];
+  if(!zl)w.trwa=true; // log jeszcze się czyta, więc suma jest niepełna i nie trafia do stanu
+  else if(rw&&s){
+    const prog=s.repMin??rw.progi.find(p=>p[0]===s.rank)?.[1]??0,n={...s};
+    if(rw.kor){n.rep=rw.pkt;n.repKor=true;delete n.repMin}
+    else{
+      if(s.repKor){n.rep=null;delete n.repKor}
+      if(n.rep!=null)rw.pkt=n.rep;else{rw.pkt=Math.max(rw.pkt,prog);if(rw.pkt>prog)n.repMin=rw.pkt}
+    }
+    if(JSON.stringify(n)!==JSON.stringify(s))zapisz({...db,'state/main':n});
+  }
+  return w;
 }
 function zapisz(next){
   next=zeStatkiem(next);
@@ -128,6 +144,7 @@ if(fs.existsSync(F_STAN))try{stan={...stan,...JSON.parse(fs.readFileSync(F_STAN,
 stan.zuz={...ZUZYCIE,...stan.zuz};
 const flota=statki(path.join(DATA,'statki'));
 const logGry=dziennikGry(flota.rozpoznaj);
+const rep=frakcje(path.join(DATA,'frakcje'));
 flota.katalog().catch(e=>console.log('Nie pobrano katalogu statków:',e.message));
 const evT={},pomiar={};
 function pamietaj(m){
@@ -385,10 +402,10 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/postac.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/samouczek.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/samouczek.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
@@ -403,6 +420,8 @@ const srv=http.createServer(async(req,res)=>{
       if(u==='/api/zapisane')return send(res,200,await zapisaneTrasy(new URL(req.url,URL0).searchParams));
       if(u==='/api/plan')return send(res,200,await mojPlan(new URL(req.url,URL0).searchParams));
       if(u==='/api/skoki')return send(res,200,await listaSkokow(new URL(req.url,URL0).searchParams));
+      if(u==='/api/frakcje')return send(res,200,await reputacja());
+      if(u==='/api/kontrakty'){try{const w=await rep.kontrakty(String(new URL(req.url,URL0).searchParams.get('f')||''));return send(res,w?200:404,w||{error:'brak'})}catch{return send(res,502,{error:'Nie udało się pobrać listy kontraktów. Spróbuj za chwilę.'})}}
       if(u==='/api/hangar')return send(res,200,await hangar());
       if(u==='/api/transakcje-statki')return send(res,200,zeStatkami());
       if(u==='/api/mapa')return send(res,200,await mapa.galaktyka());

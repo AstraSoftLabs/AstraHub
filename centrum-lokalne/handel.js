@@ -23,9 +23,6 @@ body:not([data-tab=zasoby]) .uch:not([data-na]),body:not([data-tab=hangar]) .uch
 /* skala zakładek Handel i Statystyki; pasek zakładek zostaje w pełnym rozmiarze */
 :root{--sk:.75}`;
 document.head.append(st);
-// cofanie zostaje przy dzienniku, na wypadek błędnego wpisu
-$('logh').querySelector('h2').after($('undo'));$('undo').style.margin='0 0 14px';
-
 // ---------- sygnał, gdy kończy się skok, załadunek albo rozładunek; przełącznik jest w ustawieniach
 let dzA=null,dzOn=localStorage.getItem('sc-dzwonek')!=='0',dzL=0,dzQ=0,dzP=0;
 $('uhf').insertAdjacentHTML('beforebegin','<label class="ust"><b>Sygnał dźwiękowy</b><input type="checkbox" role="switch" id="dzw" aria-describedby="dzwd"><small id="dzwd">Koniec skoku, załadunku lub rozładunku. Po otwarciu panelu kliknij raz na stronie, żeby odblokować dźwięk.</small></label>');$('dzw').checked=dzOn;

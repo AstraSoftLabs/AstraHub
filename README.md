@@ -38,7 +38,9 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 | `centrum-lokalne/jezyk.mjs`, `jezyk.js`, `en.json` | wersja angielska: słownik i przełącznik PL/EN; nowy tekst w kodzie wymaga wpisu w `en.json` |
 | `centrum-lokalne/handel.js` | części wspólne zakładek: wysuwane panele, wykresy, sygnał dźwiękowy |
 | `centrum-lokalne/hangar.js` | zakładka „Hangar”: Twoje statki, ich stan, wyniki i zasięg oraz porównanie statków do kupienia |
-| `centrum-lokalne/zakladki.js` | pasek zakładek, ustawienia i zakładka „Postać” |
+| `centrum-lokalne/frakcje.mjs` | reputacja u frakcji: punkty ze zleceń w logu gry, progi rang ze Star Citizen Wiki |
+| `centrum-lokalne/postac.js` | zakładka „Postać”: stan postaci, historia salda, zlecenia, zakupy i reputacja |
+| `centrum-lokalne/zakladki.js` | pasek zakładek i ustawienia |
 | `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
 | `centrum-lokalne/samouczek.js` | samouczek zakładek (przycisk „?”): lista kroków i podświetlanie |
 

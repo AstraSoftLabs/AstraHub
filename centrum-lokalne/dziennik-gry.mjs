@@ -67,7 +67,7 @@ export function czytajLinie(o,l){
   if((l.includes('CommodityTransactionResponse> Commodity Transaction Response Error')||l.includes('ShopFlowResponse'))&&(m=pole(l,'result'))&&!/^(Success|WaitingForPendingResult)$/.test(m)){
     const tow=l.includes('CommodityTransaction'),e=o.ruchy.findLast(e=>t-e.t<2e4&&!e.blad&&(tow?e.typ==='buy'||e.typ==='sell':e.typ==='item'||e.typ==='rent'));if(e)e.blad=m;return;
   }
-  if((m=l.match(/missionId \[([0-9a-f-]{36})\], generator name \[(\w+)\]/))){const z=misja(o,m[1],t);z.firma=m[2];return}
+  if((m=l.match(/missionId \[([0-9a-f-]{36})\], generator name \[(\w+)\](?:, contract \[[^\]]*\], contractDefinitionId\[([0-9a-f-]{36})\])?/))){const z=misja(o,m[1],t);z.firma=m[2];if(m[3])z.d=m[3];return}
   if((m=l.match(/<MissionEnded>.*mission_id ([0-9a-f-]{36}) - mission_state MISSION_STATE_(\w+)/))||(m=l.match(/<EndMission>.*MissionId\[([0-9a-f-]{36})\].*CompletionType\[(\w+)\]/))){
     const z=misja(o,m[1],t);if(!z.st){z.st={COMPLETED:'ok',Complete:'ok',FAILED:'zle',Fail:'zle'}[m[2]]||'porzucone';z.kon=t;if(z.st==='ok')o.ruchy.push({id:'m'+m[1],t,typ:'job',z})}return;
   }
@@ -89,7 +89,7 @@ export function czytajLinie(o,l){
 }
 // ---------- czytelne nazwy z nazw technicznych
 const MARKI={grin:'Greycat',clda:'Clark Defense',rsi:'RSI',vgl:'Virgil',cds:'CDS',volt:'VOLT',klwe:'Klaus & Werner',behr:'Behring',gmni:'Gemini',crlf:'CureLife'};
-const SLOWA=[['magazine|_mag\\b|_mag_','magazynek'],['undersuit','kombinezon'],['backpack','plecak'],['helmet','hełm'],['armor_\\w*arms|_arms_','ochrona rąk'],['_legs_|legs$','ochrona nóg'],['_core_|_torso_','pancerz tułowia'],['armor\\w*_suit','skafander'],['multitool','multi-tool'],['tractor','promień ściągający'],['sniper','karabin snajperski'],['rifle','karabin'],['pistol','pistolet'],['smg','pistolet maszynowy'],['shotgun','strzelba'],['lmg','lekki karabin maszynowy'],['medgun','urządzenie medyczne'],['consumable_healing','MedPen'],['consumable_oxygen','OxyPen'],['knife','nóż'],['grenade','granat'],['^drink','napój'],['^food','jedzenie'],['jacket|shirt|pants|shoes|boots|gloves|hat','ubranie']];
+const SLOWA=[['magazine|_mag\\b|_mag_','magazynek'],['helmet','hełm'],['undersuit','kombinezon'],['backpack','plecak'],['armor_\\w*arms|_arms_','ochrona rąk'],['_legs_|legs$','ochrona nóg'],['_core_|_torso_','pancerz tułowia'],['armor\\w*_suit','skafander'],['multitool','multi-tool'],['tractor','promień ściągający'],['sniper','karabin snajperski'],['rifle','karabin'],['pistol','pistolet'],['smg','pistolet maszynowy'],['shotgun','strzelba'],['lmg','lekki karabin maszynowy'],['medgun','urządzenie medyczne'],['consumable_healing','MedPen'],['consumable_oxygen','OxyPen'],['knife','nóż'],['grenade','granat'],['^drink','napój'],['^food','jedzenie'],['jacket|shirt|pants|shoes|boots|gloves|hat','ubranie']];
 export function nazwaRzeczy(k){
   const s=k.toLowerCase(),r=SLOWA.find(([w])=>new RegExp(w).test(s))?.[1],w=/_light_/.test(s)?', lekki typ':/_medium_/.test(s)?', średni typ':/_heavy_/.test(s)?', ciężki typ':'';
   const ma=MARKI[s.split('_')[0]];
@@ -104,6 +104,7 @@ const firma=g=>{const k=(g||'').split('_')[0];return FIRMY[k]||k.replace(/([a-z]
 // Wszystkie udane zakupy i sprzedaże towarów, od najstarszych
 export const handlowe=o=>o.ruchy.filter(e=>!e.blad&&(e.typ==='buy'||e.typ==='sell')).sort((a,b)=>a.t-b.t);
 // Ruchy pieniędzy i ukończone zlecenia do porównania ze zmianą salda.
+export const zakonczone=o=>[...o.misje.values()].filter(z=>(z.st==='ok'||z.st==='zle')&&(z.d||z.x)).map(z=>({d:z.d||'',x:z.x,st:z.st,kon:z.kon||z.t}));
 export const ruchy=(o,rozpoznaj)=>o.ruchy.slice(-60).filter(e=>!e.blad).map(e=>e.typ==='job'?{id:e.id,t:e.t,typ:'job',x:e.z.x,firma:firma(e.z.firma)}:e.n?{...e,x:rzecz(e.n,rozpoznaj),sklep:nazwaSklepu(e.sklep)}:e);
 const rzecz=(n,rozpoznaj)=>/^[A-Z]{3,4}_/.test(n)?rozpoznaj({cls:n,name:''})?.name||n:nazwaRzeczy(n);
 
@@ -119,7 +120,9 @@ export function wynik(o,rozpoznaj){
   const ile={};for(const z of mi)if(z.st==='ok')ile[z.firma||'Inne']=(ile[z.firma||'Inne']||0)+1;
   const zak=o.ruchy.filter(e=>!e.blad&&['buy','sell','item','rent'].includes(e.typ)).sort((a,b)=>b.t-a.t);
   return {misje:mi.slice(0,20),ukonczone:ile,
-    zakupy:zak.slice(0,25).map(e=>({t:e.t,typ:e.typ,kw:Math.round(e.kw),q:e.q??e.ile,sklep:nazwaSklepu(e.sklep),x:e.n?rzecz(e.n,rozpoznaj):''})),
+    rzeczy:zak.filter(e=>e.typ==='item'||e.typ==='rent').slice(0,40).map(e=>({t:e.t,typ:e.typ,kw:Math.round(e.kw),q:e.q??e.ile,sklep:nazwaSklepu(e.sklep),x:e.n?rzecz(e.n,rozpoznaj):''})),
+    najem:Math.round(zak.filter(e=>e.typ==='rent').reduce((a,e)=>a+e.kw,0)),
+    licz:o.zd.reduce((a,z)=>(a[z.n]=(a[z.n]||0)+1,a),{}),
     wydane:Math.round(zak.filter(e=>e.typ==='item'||e.typ==='rent').reduce((a,e)=>a+e.kw,0)),
     zdarzenia:o.zd.slice(-20).reverse().map(({t,n,x})=>({t,n,x})),
     stroj:[...o.stroj].map(([p,k])=>({p,x:nazwaRzeczy(k)})),
@@ -137,8 +140,8 @@ export function folderGry(){
 }
 
 export function dziennikGry(rozpoznaj){
-  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,loty:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null};
-  const G=path.join(dir,'Game.log');let o=nowyOdczyt(),poz=0,reszta=Buffer.alloc(0),wer=null,gotowe=false,ost=null,zmiana=true;
+  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,loty:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null,zakonczone:()=>[]};
+  const G=path.join(dir,'Game.log');let o=nowyOdczyt(),poz=0,reszta=Buffer.alloc(0),wer=null,gotowe=false,calosc=false,ost=null,zmiana=true;
   async function kopie(){
     const d=path.join(dir,'logbackups');let f=[],pliki=[];try{f=await fs.promises.readdir(d)}catch{}
     for(const n of f.filter(x=>/\.log$/i.test(x)))try{
@@ -161,13 +164,13 @@ export function dziennikGry(rozpoznaj){
         poz+=bytesRead;const c=Buffer.concat([reszta,b.subarray(0,bytesRead)]),k=c.lastIndexOf(10);
         reszta=Buffer.from(c.subarray(k+1));const t=c.subarray(0,k+1).toString('utf8');
         const w=wersja(t);
-        if(w&&w!==wer){wer=w;gotowe=false;break}
+        if(w&&w!==wer){wer=w;gotowe=calosc=false;break}
         for(const l of t.split('\n'))czytajLinie(o,l);zmiana=true;
       }
     }catch{}finally{await h?.close().catch(()=>{})}
-    if(wer&&!gotowe){gotowe=true;await kopie();return dalej()}
+    if(wer&&!gotowe){gotowe=true;await kopie();calosc=true;return dalej()}
   }
   (async()=>{for(;;){await dalej();await new Promise(r=>setTimeout(r,1000))}})();
   let kiedy=0;
-  return {cargo:()=>gotowe?o.cargo:null,kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
+  return {cargo:()=>gotowe?o.cargo:null,kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,zakonczone:()=>calosc?zakonczone(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
 }

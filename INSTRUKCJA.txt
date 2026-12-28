@@ -58,11 +58,15 @@ CO WARTO WIEDZIEĆ
 - Zakładka Hangar pokazuje przy każdym statku jego stan, zasięg na obecnym
   paliwie i Twoje wyniki. "Porównaj i kup" zestawia statki
   do kupienia w grze, a wybrany możesz ustawić jako cel zakupu.
+- Zakładka Postać pokazuje stan postaci, historię salda, zlecenia, reputację
+  u frakcji i możliwe kontrakty. Gra nie podaje reputacji: panel liczy ją
+  ze zleceń w logu, a wcześniej zdobytą rangę ustawisz przy frakcji.
 - Zapisane trasy (przycisk przy prawej krawędzi) pokazują potencjalny zysk
   i średni czas. Czas pochodzi z Twoich przelotów, a gdy ich brak, z szacunku.
 - Nad trasą widać cargo statku. „Sync cargo” dodaje je do trasy jako już kupione.
-- Zębatka w prawym górnym rogu otwiera ustawienia. Po włączeniu funkcji
-  eksperymentalnych zobaczysz też zakładki Postać i Narzędzia.
+- Zębatka w prawym górnym rogu otwiera ustawienia.
+- Zakładka Narzędzia to katalog stron i programów społeczności. Ulubione
+  przypniesz na górze, a „Tych nie używaj” ostrzega przed nieaktualnymi.
 - Ceny i zapasy pochodzą od graczy (UEX i SC Trade Tools), więc mogą być
   nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
 - Handlowałeś przy wyłączonym panelu? Transakcje dopiszą się same z logu gry
