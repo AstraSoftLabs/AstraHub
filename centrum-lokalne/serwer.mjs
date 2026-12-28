@@ -13,7 +13,7 @@ import {kioski} from './kiosk.mjs';
 import {poAngielsku,daneEn,czyEn} from './jezyk.mjs';
 import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,TRASY} from './automat.mjs';
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
-import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty} from './plan.mjs';
+import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku} from './plan.mjs';
 import {mapy} from './mapa.mjs';
 import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny} from './trasy.mjs';
 
@@ -47,7 +47,21 @@ if(fs.existsSync(F_DB)){
   try{db=JSON.parse(fs.readFileSync(F_DB,'utf8'))}
   catch(e){console.error(`Plik ${F_DB} jest uszkodzony. Zmień jego nazwę i uruchom ponownie.`);process.exit(1)}
 }
+// nowa transakcja zapamiętuje statek, którym leciał gracz; bez pewności zostaje bez statku
+function zeStatkiem(next){
+  let w=next;
+  for(const k in next){
+    const e=next[k];if(e?.k!=='trade'||!k.startsWith('log/')||e.st||db[k]&&!db[k].st)continue;
+    const st=db[k]?.st||statekO(e.t);if(st){if(w===next)w={...next};w[k]={...e,st}}
+  }
+  return w;
+}
+function statekO(t){
+  const w={};for(const k in stan.statki)w[k]=stan.statki[k].t;for(const x of logGry.stan()?.statki||[])w[x.id]=Math.max(w[x.id]||0,x.t);
+  const id=statekWtedy(w,t,Date.now()),s=id&&db['ships/'+id];return s&&s.own!=='no'?id:null;
+}
 function zapisz(next){
+  next=zeStatkiem(next);
   fs.writeFileSync(F_DB+'.tmp',JSON.stringify(next,null,1));
   fs.renameSync(F_DB+'.tmp',F_DB);
   db=next;rev++;
@@ -275,6 +289,26 @@ async function mojPlan(q){
   return {...policzPlan(plan,{...w,prz:mojePrzeloty(w),dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
 }
 
+// ---------- transakcje i statki: lista do przejrzenia po jednej, z podpowiedzią z logu gry
+function zeStatkami(){
+  const zn={},loty=(logGry.loty()||[]).map(x=>{const s=zn[x.cls]??=flota.rozpoznaj({cls:x.cls,name:''})||{};return {t:x.t,od:x.od,id:s.id,n:s.name}}).filter(x=>x.id).sort((a,b)=>a.t-b.t);
+  return Object.entries(db).filter(([k,e])=>k.startsWith('log/')&&e?.k==='trade').map(([k,e])=>{
+    const m=String(e.x).match(/^(Kupno|Sprzedaż) ([\d\s]+) SCU (.+?), ([^,(]+)/);if(!m)return null;
+    const kup=m[1]==='Kupno';return {k,t:e.t,kup,q:+m[2].replace(/\s/g,''),n:m[3],m:m[4].trim(),v:e.v,st:e.st||null,...sladStatku(loty,e.t,kup)}}).filter(Boolean).sort((a,b)=>a.t-b.t);
+}
+// ---------- hangar: wyniki statków, zasięg z ostatniego miejsca i katalog do porównania
+async function hangar(){
+  const w=await swiezeOferty(),{w:wyn}=wynikiStatkow(historia(db,kupiec.dane||{}).tr),wsz=zeStatkami(),bez=wsz.filter(e=>!e.st).length,zas={},ids=[];
+  for(const k in db){
+    const id=k.startsWith('ships/')&&db[k].own!=='no'?db[k].id:null,m=id&&stan.statki[id]?.m;if(!m)continue;
+    const z=['Stanton','Pyro','Nyx'].map(s=>kupiec.stacja([m],s)).find(Boolean);if(!z)continue;
+    const t=z.ids[0],sys=w.T[t].sys;ids.push(t);
+    zas[id]={t,n:z.n,sys,wiem:kupiec.zmierzone(t),l:Object.values(w.T).filter(x=>x.sys===sys&&x.rodz==='st'&&!z.ids.includes(x.id)).map(x=>({n:x.n,gm:kupiec.dyst(t,x.id)})).filter(x=>x.gm>0).sort((a,b)=>a.gm-b.gm)};
+  }
+  if(ids.some(i=>!kupiec.zmierzone(i)))kupiec.zmierz([...new Set(ids)]);
+  return {wyn,bez,trans:wsz.length,zas,licze:kupiec.mierzy,kat:await flota.oferta().catch(()=>null)};
+}
+
 // ---------- skoki: po sprzedaży panel sam wybiera najlepszy odcinek ze stacji, na której stoi gracz
 const naStacji=()=>live.status==='ok'&&Date.now()-last<5000&&/stanton/i.test(live.loc?.h?.[0]||'')?kupiec.stacja(live.loc.h.slice(1)):null;
 const trasaTeraz=()=>{const id=db['state/main']?.route;return db['routes/'+id]||{...TRASY[id],id,n:id,ta:TERMINALE[id]?.[0],tb:TERMINALE[id]?.[1]}};
@@ -349,10 +383,10 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/narzedzia.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/narzedzia.js"></script>');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
@@ -367,6 +401,8 @@ const srv=http.createServer(async(req,res)=>{
       if(u==='/api/zapisane')return send(res,200,await zapisaneTrasy(new URL(req.url,URL0).searchParams));
       if(u==='/api/plan')return send(res,200,await mojPlan(new URL(req.url,URL0).searchParams));
       if(u==='/api/skoki')return send(res,200,await listaSkokow(new URL(req.url,URL0).searchParams));
+      if(u==='/api/hangar')return send(res,200,await hangar());
+      if(u==='/api/transakcje-statki')return send(res,200,zeStatkami());
       if(u==='/api/mapa')return send(res,200,await mapa.galaktyka());
       if(u==='/api/mapa/uklad'){const w=await mapa.uklad(String(new URL(req.url,URL0).searchParams.get('k')||''));return send(res,w?200:404,w||{error:'brak'})}
       if(u==='/api/db')return send(res,200,{rev,docs:db});
@@ -396,6 +432,11 @@ const srv=http.createServer(async(req,res)=>{
     if(u==='/api/zapas'){
       if(!ZAPAS.includes(b.zap))return send(res,400,{error:'dane'});
       zapisz({...db,'state/main':{...db['state/main'],zap:b.zap,skokZ:null,dolot:null}});planOd=0;await plan();return send(res,200,{rev});
+    }
+    if(u==='/api/transakcja-statek'){
+      const k=String(b.k||''),st=String(b.st||''),e=k.startsWith('log/')&&Object.hasOwn(db,k)?db[k]:null;
+      if(e?.k!=='trade'||st!=='?'&&!/^[A-Z]{4}_\w{1,60}$/.test(st))return send(res,400,{error:'dane'});
+      zapisz({...db,[k]:{...e,st}});return send(res,200,{ok:true});
     }
     if(u==='/api/statek-tras'){const w=await ustawStatek(String(b.id||''));return send(res,w.error?400:200,w)}
     if(u==='/api/cel'){

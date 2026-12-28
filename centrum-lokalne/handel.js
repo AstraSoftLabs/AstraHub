@@ -17,7 +17,7 @@ html:has(.szuf[open]){overflow:hidden}
 .wk{position:relative;margin-top:8px}.wk svg{display:block;width:100%;height:210px;outline-offset:2px}.wk text{fill:var(--dim);font-size:13px;font-family:inherit}
 .wk .tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--ink);color:var(--dark);border-radius:4px;padding:7px 11px;font-size:14px;line-height:1.35;max-width:230px;z-index:2}.wk .tip b{display:block;font-size:17px}
 .leg{display:flex;gap:18px;font-size:14px;color:var(--dim)}.leg i{display:inline-block;width:16px;height:3px;margin-right:7px;vertical-align:middle}
-body:not([data-tab=zasoby]) .uch{display:none}@media(max-width:1180px){.uch{padding:16px 5px;font-size:15px;line-height:1.3}}
+body:not([data-tab=zasoby]) .uch:not([data-na]),body:not([data-tab=hangar]) .uch[data-na]{display:none}@media(max-width:1180px){.uch{padding:16px 5px;font-size:15px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){.szuf[open]{animation:none}}
 @media(max-width:560px){.szuf>div{padding-inline:16px}}
 /* skala zakładek Handel i Statystyki; pasek zakładek zostaje w pełnym rozmiarze */

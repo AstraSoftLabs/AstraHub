@@ -11,7 +11,7 @@ export function transakcje(db,T,C,wszystkie=false){
   for(const e of Object.values(db)){
     const m=e?.k==='trade'&&String(e.x).match(/^(Kupno|Sprzedaż) ([\d\s]+) SCU (.+?), ([^,(]+?(?: \((?:Stanton|Pyro|Nyx)\))?)(?: \(w tym opłata ([\d\s]+)\))?$/);if(!m)continue;
     const l=x=>+String(x||0).replace(/\s/g,''),q=l(m[2]),c=to[nrm(m[3])],t=st[nrm(m[4])];if(!q||!wszystkie&&(!c||!t))continue;
-    const kup=m[1]==='Kupno',op=l(m[5]);w.push({kup,q,c,n:C[c]?.n||m[3],m:m[4],t:[...t||[]],at:e.t,op,kw:Math.abs(e.v),cena:(Math.abs(e.v)+(kup?-op:op))/q});
+    const kup=m[1]==='Kupno',op=l(m[5]);w.push({kup,q,c,n:C[c]?.n||m[3],m:m[4],t:[...t||[]],at:e.t,st:e.st||null,op,kw:Math.abs(e.v),cena:(Math.abs(e.v)+(kup?-op:op))/q});
   }
   return w.sort((a,b)=>a.at-b.at);
 }
@@ -53,11 +53,34 @@ export function mojeZasoby(tr){
 }
 // Wszystkie transakcje do zakładki Statystyki, także z nieznanych stacji. Przy sprzedaży: z = zysk, zq = ilość ze znanym kosztem, k = ten koszt.
 export function historia(db,{T={},C={},P=[]}={}){
-  const mag={},tr=ustal(transakcje(db,T,C,true),P).map(({kup,q,n,m,t,at,op,cena})=>{
-    const x=mag[n]??={q:0,k:0},e={kup,q,n,m:t.length===1?T[t[0]].n:m,at,op,cena,z:0,zq:0,k:0};
+  const mag={},tr=ustal(transakcje(db,T,C,true),P).map(({kup,q,n,m,t,at,op,cena,st})=>{
+    const x=mag[n]??={q:0,k:0},e={kup,q,n,m:t.length===1?T[t[0]].n:m,at,op,cena,z:0,zq:0,k:0,...(st?{st}:{})};
     if(kup){x.q+=q;x.k+=cena*q+op}else if(x.q){e.zq=Math.min(q,x.q);e.k=x.k*e.zq/x.q;e.z=(cena*q-op)*e.zq/q-e.k;x.q-=e.zq;x.k-=e.k}
     return e});
   return {tr,mag:Object.fromEntries(Object.entries(mag).filter(([,x])=>x.q>0).map(([n,x])=>[n,x.q]))};
+}
+// Wynik każdego statku: zysk ze sprzedaży, sprzedane SCU i kursy (sprzedaże na jednej stacji w ciągu godziny to jeden kurs). bez = transakcje bez zapisanego statku.
+export function wynikiStatkow(tr){
+  const w={};let bez=0;
+  for(const e of tr){
+    if(!e.st){bez++;continue}if(e.st==='?')continue; // „?” = gracz sprawdził i nie wie
+    const x=w[e.st]??={zysk:0,zq:0,scu:0,kursy:0,od:e.at,p:null};if(e.kup)continue;
+    if(!x.p||x.p.m!==e.m||e.at-x.p.at>36e5)x.kursy++;x.p=e;x.scu+=e.q;x.zysk+=e.z;x.zq+=e.zq;
+  }
+  for(const k in w)delete w[k].p;
+  return {w,bez};
+}
+// Którym statkiem gracz robił transakcję o czasie t. widziane: {id: kiedy ostatnio użyty}. Świeża należy do ostatnio używanego,
+// a starsza tylko wtedy, gdy w grę wchodzi jeden statek, bo późniejsze przesiadki zacierają ślad.
+export function statekWtedy(widziane,t,teraz){
+  const l=Object.entries(widziane).filter(([,x])=>x>t-216e5).sort((a,b)=>b[1]-a[1]);
+  return l.length&&(teraz-t<9e5||l.length===1)?l[0][0]:null;
+}
+// Ślad w logu gry dla transakcji o czasie t: czym gracz przyleciał i czym potem odleciał. loty: [{t,id,od}] od najstarszego.
+// Log czasem gubi przylot, więc przed to ostatni ślad lotu, także sam wylot (od). Kupiony towar odlatuje następnym lotem, a sprzedany przyleciał poprzednim, więc od tego zależy podpowiedź.
+export function sladStatku(loty,t,kup){
+  const przed=loty.findLast(x=>x.t<=t&&t-x.t<216e5)||null,po=loty.find(x=>x.od&&x.t>=t&&x.t-t<216e5)||null;
+  return {przed,po,pod:(kup?po||przed:przed||po)?.id||null};
 }
 // Co jest teraz na statku. Towar, stacja i koszt pochodzą z transakcji (sprzedaż zdejmuje najstarszy zakup),
 // a ilości sprawdza ostatnia lista skrzyń z kiosku: gra zapisuje w logu ich liczbę, ale bez nazwy towaru.

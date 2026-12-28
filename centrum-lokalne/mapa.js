@@ -406,13 +406,14 @@ $('msq').addEventListener('input',szukaj);$('msq').addEventListener('keydown',e=
 // ---------- rozmiar i start
 function rozmiar(){const n=document.querySelector('#zk').offsetHeight;sek.style.setProperty('--mg',n+'px');const r=kv.getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);if(!r.width||r.width===SZ&&r.height===WY&&d===DPR)return;const pierw=!SZ;SZ=r.width;WY=r.height;DPR=d;kv.width=Math.round(SZ*d);kv.height=Math.round(WY*d);tloG=null;if(pierw&&D)calosc(false);else rysuj(true)}
 new ResizeObserver(rozmiar).observe(kv);
-let tuB='',czekaTr=false,wszedl=true,autoK='',ruchT=0;
+let tuB='',czekaTr=false,czekaSt=null,wszedl=true,autoK='',ruchT=0;
 // Mapa otwiera się na całym układzie, w którym jest gracz, a gdy tego nie wiadomo, na Stanton. Zmienia układ także po skoku przez tunel,
 // ale nie zabiera widoku komuś, kto właśnie ogląda mapę albo ma otwarte szczegóły.
 function doGracza(anim=true){const k=jestem()?.sys||'STANTON';wszedl=false;autoK=k;if(W?.k===k)calosc(anim);else if(U[k])wejdz(k,null,anim)}
 for(const z of ['pointerdown','wheel','keydown'])sek.addEventListener(z,()=>{ruchT=Date.now()},{passive:true,capture:true});
 const krok=()=>{if(!H.gotowe||!aktywna())return;rozmiar();if(!D){if(!blad)wczytaj();return}const o=jestem(),k=o?ID(o):'';$('mzt').disabled=!o;$('mzt').title=o?`Pokaż na mapie: ${o.n}`:'Nie wiem, gdzie jesteś. Uruchom grę i poczekaj, aż panel się połączy.';if(k!==tuB){tuB=k;legenda();rysuj()}krokTr();
-  if(czekaTr){czekaTr=wszedl=false;pokazTr()}else if(panel())wszedl=false;else if(wszedl||o&&o.sys!==autoK&&Date.now()-ruchT>2e4)doGracza()};
+  if(czekaSt){const {sys,t}=czekaSt,k=sys?D.S.find(s=>s.n===sys)?.k:Object.keys(U).find(q=>U[q].L.some(o=>o.T?.some(x=>x[2]===t)));czekaSt=null;wszedl=false;if(k)dajUklad(k).then(u=>idz(k,u.L.find(o=>o.T?.some(x=>x[2]===t))?.id),()=>idz(k))}
+  else if(czekaTr){czekaTr=wszedl=false;pokazTr()}else if(panel())wszedl=false;else if(wszedl||o&&o.sys!==autoK&&Date.now()-ruchT>2e4)doGracza()};
 setInterval(krok,1000);addEventListener('hashchange',()=>{wszedl=aktywna();krok();rysuj()});krok();document.fonts?.ready.then(()=>rysuj());
-C.mapa={trasa(){czekaTr=true;krok()},K,idz,get W(){return W},get wyb(){return wyb},get lista(){return lista},get D(){return D},get U(){return U},jestem};
+C.mapa={stacja(sys,t){czekaSt={sys,t};krok()},trasa(){czekaTr=true;krok()},K,idz,get W(){return W},get wyb(){return wyb},get lista(){return lista},get D(){return D},get U(){return U},jestem};
 });

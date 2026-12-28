@@ -37,7 +37,8 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 | `centrum-lokalne/lokalne.js` | dokłada do strony dane na żywo |
 | `centrum-lokalne/jezyk.mjs`, `jezyk.js`, `en.json` | wersja angielska: słownik i przełącznik PL/EN; nowy tekst w kodzie wymaga wpisu w `en.json` |
 | `centrum-lokalne/handel.js` | części wspólne zakładek: wysuwane panele, wykresy, sygnał dźwiękowy |
-| `centrum-lokalne/zakladki.js` | zakładki „Postać” i „Hangar” |
+| `centrum-lokalne/hangar.js` | zakładka „Hangar”: Twoje statki, ich stan, wyniki i zasięg oraz porównanie statków do kupienia |
+| `centrum-lokalne/zakladki.js` | pasek zakładek, ustawienia i zakładka „Postać” |
 | `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
 
 ## Prywatność

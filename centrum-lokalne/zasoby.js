@@ -28,7 +28,7 @@ const st=document.createElement('style');st.textContent=`
 .z3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}.z3 div{border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#18244a,#0c1430);padding:10px 14px;font-size:14px;color:var(--dim)}.z3 b{display:block;font-size:27px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}.z3 .sp{border-color:var(--coral)}.z3 .sp b{color:var(--coral)}
 .zos{position:relative;height:64px;margin:12px 8px 4px}.zos::before{content:'';position:absolute;left:0;right:0;top:27px;height:2px;background:var(--line)}.zos .ro{position:absolute;top:24px;height:8px;background:#ff8f6b40}.zos i{position:absolute;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;border:2px solid #080e20;box-sizing:content-box}.zos i.k{top:7px;background:#ff8f6b}.zos i.s{top:33px;background:#7fe3ec}.zos span{position:absolute;bottom:-6px;font-size:13px;color:var(--dim)}
 .zle2{display:flex;gap:18px;font-size:14px;color:var(--dim);margin:8px 0 2px}.zle2 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
-#ztn{position:relative}#zma{position:absolute;right:0;top:0;min-height:36px;padding:3px 12px;font-size:15px;border-width:1px}#zma[hidden]{display:none}.zdz{margin-top:16px}.zdz h3{margin:0 0 2px;font-size:19px}.zdz td{height:52px;font-size:16px;line-height:1.25}.zdz td b{font-weight:600}.zdz small{display:block;font-size:13px;color:var(--dim)}.zdz td:last-child{padding:0;width:1%}.zdz td button{min-height:38px;padding:4px 12px;border-width:1px;font-size:15px;white-space:nowrap}.zdz tr.tu td:first-child b::after{content:'tu jesteś';margin-left:8px;font-size:12px;font-weight:500;color:var(--cyan);border:1px solid #3c7f8c;border-radius:99px;padding:1px 8px;white-space:nowrap}.zdz .brak{color:#ffb52e}.zdz tr.pu{opacity:.6}
+#zma{margin-left:auto;min-height:36px;padding:3px 12px;font-size:15px;border-width:1px}#zma[hidden]{display:none}.zdz{margin-top:16px}.zdz h3{margin:0 0 2px;font-size:19px}.zdz td{height:52px;font-size:16px;line-height:1.25}.zdz td b{font-weight:600}.zdz small{display:block;font-size:13px;color:var(--dim)}.zdz td:last-child{padding:0;width:1%}.zdz td button{min-height:38px;padding:4px 12px;border-width:1px;font-size:15px;white-space:nowrap}.zdz tr.tu td:first-child b::after{content:'tu jesteś';margin-left:8px;font-size:12px;font-weight:500;color:var(--cyan);border:1px solid #3c7f8c;border-radius:99px;padding:1px 8px;white-space:nowrap}.zdz .brak{color:#ffb52e}.zdz tr.pu{opacity:.6}
 .zpu{color:var(--dim);padding:22px 0}
 #ztn{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 #zts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:12px 0;padding:12px 16px;border:1px solid var(--coral);border-radius:12px;background:radial-gradient(120% 160% at 0 0,#ff8f6b2e,#0000 55%),linear-gradient(180deg,#18244a,#0c1430)}#zts div{font-size:14px;color:var(--dim)}#zts b{display:block;font-size:20px;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}#zts div:first-child b{color:var(--coral);font-size:28px;line-height:1.1}#zts p{flex:1 0 100%;font-size:14px;color:var(--dim)}#zts p.warn{color:var(--sand)}
@@ -90,7 +90,7 @@ async function pobierz(sila){
 const sr=l=>l.reduce((a,o)=>a+o.cena,0)/l.length;
 // średnie liczą się tylko z miejsc pasujących do filtrów i ze zgłoszeń z ostatnich 7 dni
 function licz(){
-  if(!D)return;const w={},gr=Date.now()-7*864e5;
+  najP.clear();if(!D)return;const w={},gr=Date.now()-7*864e5;
   for(const o of D.O){if(!pas(D.T[o.t])||o.cAt<gr)continue;const x=w[o.c]??={c:o.c,...D.C[o.c],K:[],S:[]};(o.kup?x.K:x.S).push(o)}
   Z=Object.values(w).map(x=>{x.K.sort((a,b)=>a.cena-b.cena);x.S.sort((a,b)=>b.cena-a.cena);x.k=x.K.length?sr(x.K):null;x.s=x.S.length?sr(x.S):null;x.r=x.k&&x.s?x.s-x.k:null;x.p=x.r==null?null:x.r/x.k*100;x.b=para(x);x.z=x.b?x.b.z:null;x.stan=x.K.reduce((a,o)=>a+(o.ile||0),0);return x});
 }
@@ -111,6 +111,26 @@ function lista(){
 // ---------- wybrany zasób
 const zysk1=(k,s,cap)=>{const q=Math.min(cap,k.ile??cap,s.ile??cap);return {k,s,q,z:q*(s.cena-k.cena)}};
 const para=x=>{const cap=H.statek().cap;let w=null;for(const k of x.K)for(const s of x.S)if(k.t!==s.t&&D.T[k.t].sys===D.T[s.t].sys){const z=zysk1(k,s,cap);if(z.z>0&&(!w||z.z>w.z))w=z}return w};
+// najlepsze ładunki dla dowolnego statku, przy filtrach z tej zakładki; bez towarów ryzykownych i skrzyń, których statek nie mieści
+const najP=new Map();
+function naj(cap,box){
+  const k=cap+'-'+box;if(najP.has(k))return najP.get(k);const w=[];
+  if(cap>0)for(const x of Z){if(x.zle)continue;let b=null;
+    for(const o of x.K){if(box&&o.r?.length&&Math.min(...o.r)>box)continue;for(const s of x.S)if(o.t!==s.t&&D.T[o.t].sys===D.T[s.t].sys){const q=zysk1(o,s,cap);if(q.z>0&&(!b||q.z>b.z))b=q}}
+    if(b)w.push({c:x.c,n:x.n,...b})}
+  w.sort((a,b)=>b.z-a.z);if(D)najP.set(k,w);return w;
+}
+// Potencjalny zysk statku z historii gracza: jego średni zysk na SCU × ładownia, ale nie więcej, niż bywa towaru na jednej stacji.
+// Dostępność to średnia ze skanów kiosku na najlepiej zaopatrzonej stacji, a bez skanów średnia ze zgłoszeń UEX. Wygrywa towar, który daje temu statkowi najwięcej.
+const sre=a=>a.reduce((x,y)=>x+y,0)/a.length;let hisD=null,hisL=[];
+function potencjal(cap,box){
+  if(!D||!(cap>0))return null;
+  if(hisD!==D){hisD=D;hisL=[];for(const c in D.ja||{}){const j=D.ja[c],K=D.O.filter(o=>o.kup&&o.c===+c);if(!(j.zq>0&&j.zysk>0)||!D.C[c])continue;
+    const sk=K.filter(o=>o.odc?.h?.length).map(o=>sre(o.odc.h.map(h=>h[1]))),ue=K.filter(o=>o.ile!=null).map(o=>o.ile);
+    hisL.push({n:D.C[c].n,na:j.zysk/j.zq,dost:sk.length?Math.max(...sk):ue.length?sre(ue):Infinity,skan:!!sk.length,min:Math.min(...K.map(o=>o.r?.length?Math.min(...o.r):0))})}}
+  let w=null;for(const x of hisL){if(box&&x.min>box&&x.min<1/0)continue;const q=Math.min(cap,Math.round(x.dost)),z=q*x.na;if(z>0&&(!w||z>w.z))w={z,q,n:x.n,skan:x.skan,ogr:q<cap}}
+  return w;
+}
 // historia własnych odczytów: schodki, bo stan zna się tylko w chwili wizyty
 const dt=t=>new Date(t).toLocaleString('pl-PL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
 function schodki(h,w,wy,m){const t0=h[0][0],t1=Math.max(h.at(-1)[2],t0+1),mx=Math.max(1,...h.map(x=>x[1])),X=t=>m+(t-t0)/(t1-t0)*(w-2*m),Y=q=>wy-m-q/mx*(wy-2*m);
@@ -328,6 +348,6 @@ C.poCenach=()=>pobierz(true);
 const pokazT=id=>{const t=D?.T[id];if(!t)return false;if(U.sys&&t.sys!==U.sys){U.sys=t.sys;$('zsy').value=t.sys}if(!pas(t)){U.rd=[...miejsca(),t.rodz];polaM()}U.gd=String(t.id);zapU();location.hash='handel';licz();lista();szczegol();return true};
 // mapa rysuje trasę także wtedy, gdy zakładka Handel jest zamknięta, więc tu też trzeba ją przeliczyć
 const trasaM=()=>{if(H.gotowe&&(kl()!==klucz||W?.licze&&Date.now()-liczeT>4e3))policz();const p=plan();return {od:p.od,n:p.p.length,W:p.p.length&&W?.p?.length?W:null}};
-C.zasoby={pokazT,pobierz,trasaM,get D(){return D},get Z(){return Z},get W(){return W}};
+C.zasoby={naj,potencjal,filtr:()=>({sys:U.sys,rd:miejsca()}),pokazT,pobierz,trasaM,get D(){return D},get Z(){return Z},get W(){return W}};
 setInterval(krok,1000);addEventListener('hashchange',krok);krok();
 });

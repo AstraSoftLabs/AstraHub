@@ -7,7 +7,7 @@ import path from 'node:path';
 const KLASA=/\b((?:AEGS|ANVL|ARGO|BANU|CNOU|CRUS|DRAK|ESPR|GAMA|GLSN|GREY|GRIN|KRIG|MISC|MRAI|ORIG|RSI|TMBL|VNCL|XIAN|XNAA)_\w+?)_(\d{9,})\b/g;
 const wersja=t=>t.match(/Branch: *sc-alpha-(\d+\.\d+)/)?.[1]??null;
 
-export function nowyOdczyt(){return {liczba:null,klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
+export function nowyOdczyt(){return {liczba:null,loty:[],klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
 // Wywoływane na początku każdego pliku: jeden plik to jedno uruchomienie gry.
 export function nowyPlik(o){o.czas+=o.do-o.od;o.od=o.do=0;o.dolaczyl=0;o.mie=null;o.sesje++}
 const pole=(l,k)=>l.match(new RegExp('\\b'+k+'\\[([^\\]]*)\\]'))?.[1];
@@ -47,6 +47,8 @@ export function czytajLinie(o,l){
   const t=l[0]==='<'?Date.parse(l.slice(1,25))||0:0;let m;
   if(!t)return;
   if(!o.od)o.od=t;o.do=Math.max(o.do,t);
+  // skoki kwantowe: który statek i kiedy ruszał (cel wybrany) albo doleciał; z tego wynika, czym gracz woził ładunek
+  if((m=l.match(/<(Player Selected Quantum Target - Local|Quantum Drive Arrived - Arrived at Final Destination)>.*?\| ([A-Z]{4}_\w+?)_\d{9,}\[/)))o.loty.push({t,cls:m[2],od:m[1][0]==='P'});
   if(l.includes('<SHUDEvent_OnNotification>')){
     // część powiadomień jest łamana na kilka linii, dlatego zamykający cudzysłów jest opcjonalny
     if((m=l.match(/Added notification "(.*?)(?:" \[\d+\]|\s*$)/)))powiadomienie(o,t,m[1].trim(),l.match(/MissionId: \[([0-9a-f-]{36})\]/)?.[1]?.replace(/^0{8}-.*/,''));
@@ -135,7 +137,7 @@ export function folderGry(){
 }
 
 export function dziennikGry(rozpoznaj){
-  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null};
+  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,loty:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null};
   const G=path.join(dir,'Game.log');let o=nowyOdczyt(),poz=0,reszta=Buffer.alloc(0),wer=null,gotowe=false,ost=null,zmiana=true;
   async function kopie(){
     const d=path.join(dir,'logbackups');let f=[],pliki=[];try{f=await fs.promises.readdir(d)}catch{}
@@ -167,5 +169,5 @@ export function dziennikGry(rozpoznaj){
   }
   (async()=>{for(;;){await dalej();await new Promise(r=>setTimeout(r,1000))}})();
   let kiedy=0;
-  return {cargo:()=>gotowe?o.cargo:null,kiosk:()=>gotowe?o.kiosk:null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
+  return {cargo:()=>gotowe?o.cargo:null,kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
 }

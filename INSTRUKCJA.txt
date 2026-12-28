@@ -33,8 +33,7 @@ Pierwszy raz panel czeka też na saldo z gry. Pojawi się samo po połączeniu.
 
 CO WARTO WIEDZIEĆ
 - Na początku trasy są liczone dla statku Argo RAFT (192 SCU). Dodaj swój
-  statek w zakładce Hangar, a potem wybierz go w zakładce Handel, w polu
-  "Statek". Ładownia i rozmiar skrzyń pochodzą z bazy statków.
+  statek w zakładce Hangar i kliknij przy nim "Używaj w Handlu". Ładownia i rozmiar skrzyń pochodzą z bazy statków.
 - Handel zaczyna się od zasobu: wybierz go z listy, zobacz średnie ceny, spread
   i stacje, a potem przyciskami "+ Kup" i "+ Sprzedaj" ułóż własną trasę.
   Na trasie może być wiele zasobów i przystanków. Po kliknięciu "Zacznij
@@ -53,11 +52,14 @@ CO WARTO WIEDZIEĆ
   z grą na Stanton. Są na niej wszystkie układy i tunele. Kółko myszy
   przybliża, a kliknięcie układu, planety lub stacji otwiera szczegóły.
   „Trasa” na mapie albo „Na mapie” w Handlu pokazuje ułożoną trasę.
+- Zakładka Hangar pokazuje przy każdym statku jego stan, zasięg na obecnym
+  paliwie i Twoje wyniki. "Porównaj i kup" zestawia statki
+  do kupienia w grze, a wybrany możesz ustawić jako cel zakupu.
 - Zapisane trasy (przycisk przy prawej krawędzi) pokazują potencjalny zysk
   i średni czas. Czas pochodzi z Twoich przelotów, a gdy ich brak, z szacunku.
 - Nad trasą widać cargo statku. „Sync cargo” dodaje je do trasy jako już kupione.
 - Zębatka w prawym górnym rogu otwiera ustawienia. Po włączeniu funkcji
-  eksperymentalnych zobaczysz też zakładki Postać, Hangar i Narzędzia.
+  eksperymentalnych zobaczysz też zakładki Postać i Narzędzia.
 - Ceny i zapasy pochodzą od graczy (UEX i SC Trade Tools), więc mogą być
   nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
 - Handlowałeś przy wyłączonym panelu? Transakcje dopiszą się same z logu gry
