@@ -16,6 +16,7 @@ import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
 import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku,jestPetla,nastepnyKurs} from './plan.mjs';
 import {mapy} from './mapa.mjs';
 import {aktualizacje} from './aktualizacja.mjs';
+import {siatkiStatku,rozloz,rozmiary} from './uklad.mjs';
 import {frakcje} from './frakcje.mjs';
 import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny,ROZLADUNEK} from './trasy.mjs';
 
@@ -281,6 +282,14 @@ async function zasoby(){
 // aktualne cargo statku; liczone od nowa tylko po zmianie dziennika, cen albo listy skrzyń z kiosku
 let carK='',car=null;
 function mojeCargo(){const s=logGry.cargo(),st=idTras(),k=[rev,kupiec.at,s?.t,s?.n,s?.st,st].join();if(k!==carK){carK=k;car=cargo(db,kupiec.dane||{},s,null,st)}return car}
+// rysunek ładowni: siatka statku i skrzynie ustawione w miarę możliwości towar obok towaru
+async function ladownia(id){
+  const c=mojeCargo(),k=c.s?.[id]||(id===c.st?c:{l:[],kiedy:null}),s=await flota.szczegoly(id).catch(()=>null),T=statekTras(),scu=s?.scu??(id===idTras()?T.cap:0),box=s?.box||(id===idTras()?T.box:32);
+  const lista=logGry.cargo(),P=kupiec.dane?.P||[],zak=(nazwij(logGry.handel()||[])||[]).filter(m=>m.typ==='buy'&&m.sk?.length),tenSam=lista&&k.kiedy===lista.t?lista:null;
+  const t=rozmiary(k.l,tenSam,x=>zak.find(m=>Math.abs(m.t-x.at)<12e4&&Math.abs(m.q-x.q)<.01&&zwn(m.c)===zwn(x.n))?.sk,x=>[...new Set(P.filter(p=>p.k&&p.c===x.c&&(x.t==null||p.t===x.t)).flatMap(p=>p.r||[]))],box);
+  const {g,umowna}=siatkiStatku(s?.siatki,scu);
+  return {g,umowna,...(g.length?rozloz(g,t):{t,b:[],reszta:0})};
+}
 async function doTrasy(){
   await synchro().catch(()=>{});await kupiec.swieze().catch(()=>{});if(!kupiec.dane)return {error:'Nie udało się pobrać listy stacji. Spróbuj za chwilę.'};
   const byl=db['plany/teraz']||{n:'',od:null,p:[]},p=zCargo(byl,db,kupiec.dane,logGry.cargo(),idTras(),statekTras().cap),zmiana=JSON.stringify(p)!==JSON.stringify(byl);
@@ -397,7 +406,7 @@ function naPetle(p){
 const KOD=()=>Math.max(...fs.readdirSync(DIR).filter(f=>f.endsWith('.mjs')).map(f=>fs.statSync(path.join(DIR,f)).mtimeMs)),kodStart=KOD();
 let stT=0,stW=false;const stara=()=>{if(Date.now()-stT>5e3){stT=Date.now();try{stW=KOD()>kodStart}catch{}}return stW};
 const HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
-const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://media.starcitizen.tools; frame-ancestors 'none'";
+const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://media.starcitizen.tools; frame-ancestors 'none'";
 const send=(res,c,b,t='application/json')=>{res.writeHead(c,{'content-type':t+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':CSP});res.end(t==='application/json'?JSON.stringify(b):b)};
 const body=req=>new Promise((ok,no)=>{let s='';req.setEncoding('utf8');req.on('data',d=>{s+=d;if(s.length>2e6){no(Error('za duże'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch(e){no(e)}});req.on('error',no)});
 let ustawienia=null;
@@ -409,19 +418,21 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/aktualizuj.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/postac.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/aktualizuj.js"></script>\n<script src="/prywatnosc.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/ladownia.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/postac.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/samouczek.js','/zegar.js','/aktualizuj.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/samouczek.js','/zegar.js','/aktualizuj.js','/ladownia.js','/prywatnosc.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
         const t=fs.readFileSync(path.join(DIR,'narzedzia.js'),'utf8').replace('/*DANE*/',()=>p.slice(a,b));return send(res,200,en?poAngielsku(t,'narzedzia'):t,'text/javascript');
       }
+      if(u==='/saira.woff2'||u==='/saira-ext.woff2'){res.writeHead(200,{'content-type':'font/woff2','cache-control':'max-age=86400','x-content-type-options':'nosniff'});return res.end(Buffer.from(JSON.parse(fs.readFileSync(path.join(DIR,'saira.json'),'utf8'))[u.slice(1,-6)],'base64'))}
       if(u==='/centrum-lokalne/tlo.jpg'){res.writeHead(200,{'content-type':'image/jpeg','cache-control':'max-age=86400','x-content-type-options':'nosniff'});return res.end(fs.readFileSync(path.join(DIR,'tlo.jpg')))}
       // jednorazowe przeniesienie ustawień z przeglądarki do okna aplikacji (okno.cjs)
       if(u==='/przenies')return send(res,200,strPrzenies(en),'text/html');
       if(u==='/api/ustawienia')return send(res,200,ustawienia||{});
+      if(u==='/api/ladownia'){const id=String(new URL(req.url,URL0).searchParams.get('id')||'');return /^[\w-]{1,60}$/.test(id)?send(res,200,await ladownia(id)):send(res,400,{error:'dane'})}
       if(u==='/api/statki')return send(res,200,(await flota.katalog()).map(({id,name,concept})=>({id,name,concept})));
       if(u==='/api/statek'){const s=await flota.szczegoly(new URL(req.url,URL0).searchParams.get('id'));return s?send(res,200,s):send(res,404,{error:'Nie ma tego statku w bazach.'})}
       if(u==='/api/trasy')return send(res,200,await listaTras(new URL(req.url,URL0).searchParams));

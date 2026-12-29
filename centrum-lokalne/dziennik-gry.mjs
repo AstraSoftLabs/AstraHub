@@ -72,9 +72,9 @@ export function czytajLinie(o,l){
     if(!o.kiosk||o.kiosk.s!==s||t-o.kiosk.t>1500)o.kiosk={t,s,tow:[]};o.kiosk.t=Math.max(t,o.kiosk.t);if(!o.kiosk.tow.includes(n))o.kiosk.tow.push(n);return;
   }
   // skrzynie na wybranym statku: zapytanie o statek, po jednej linii na towar (bez nazwy), na końcu numer tego samego statku
-  if(l.includes('Sending VehicleCargoDataRequest')){o.skrz={poj:pole(l,'vehicleEntityId'),q:[]};return}
-  if(l.includes('AddPlayerCommodityItem>')){let s=0;for(const [,b,n] of l.matchAll(/boxSize\[([\d.]+)\] \| unitAmount\[([\d.]+)\]/g))s+=b*n;if(s&&o.skrz)o.skrz.q.push(s);return}
-  if(l.includes('Selecting location with item(s)')){if(o.skrz?.poj&&pole(l,'LocationId')===o.skrz.poj)o.cargo={t,q:o.skrz.q,n:++o.poRuchu,poj:o.skrz.poj};o.skrz=null;return}
+  if(l.includes('Sending VehicleCargoDataRequest')){o.skrz={poj:pole(l,'vehicleEntityId'),q:[],sk:[]};return}
+  if(l.includes('AddPlayerCommodityItem>')){let s=0;const sk=[];for(const [,b,n] of l.matchAll(/boxSize\[([\d.]+)\] \| unitAmount\[([\d.]+)\]/g)){s+=b*n;sk.push([+b,+n])}if(s&&o.skrz){o.skrz.q.push(s);o.skrz.sk.push(sk)}return}
+  if(l.includes('Selecting location with item(s)')){if(o.skrz?.poj&&pole(l,'LocationId')===o.skrz.poj)o.cargo={t,q:o.skrz.q,sk:o.skrz.sk,n:++o.poRuchu,poj:o.skrz.poj};o.skrz=null;return}
   if(l.includes('Sending SShopCommodity'))o.poRuchu=0; // pierwsza lista po transakcji bywa jeszcze stara
   if(l.includes('Sending SShop'))return ruch(o,t,l);
   if((l.includes('CommodityTransactionResponse> Commodity Transaction Response Error')||l.includes('ShopFlowResponse'))&&(m=pole(l,'result'))&&m!=='Success'){

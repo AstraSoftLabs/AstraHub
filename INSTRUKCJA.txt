@@ -1,5 +1,5 @@
 ﻿ASTRA HUB (dawniej Centrum dowodzenia Star Citizen)
-Wersja z 27.12.2026, dla Star Citizen Alpha 5.0
+Wersja 2026.12.29, dla Star Citizen Alpha 5.0 lub nowszej
 
 Aplikacja dla Windows, która czyta dane z gry i pomaga w handlu:
 proponuje trasy, liczy zysk, pilnuje paliwa, odlicza lot i załadunek.
@@ -54,7 +54,7 @@ CO WARTO WIEDZIEĆ
   zapas i od razu kasuje zrzut. Nic nie jest wysyłane. Działa tylko w Windows
   i tylko gdy gra jest aktywnym oknem.
 - Język zmienisz w prawym górnym rogu: PL albo EN.
-  You can switch the panel to English in the top right corner (EN).
+  English guide: INSTRUCTIONS.txt.
 - Zakładka Statystyki pokazuje dla każdego towaru zysk, średnie ceny, stacje
   i transakcje.
 - Zakładka Mapa otwiera się na układzie, w którym jesteś, a bez połączenia
@@ -88,12 +88,14 @@ CO WARTO WIEDZIEĆ
 - Panel ma pięć dźwięków: koniec lotu, koniec załadunku oraz
   start skanowania kiosku, prośba o przewinięcie listy i koniec skanowania. W ustawieniach (zębatka) wyłączysz
   wszystkie naraz albo każdy osobno.
-- Dzwonek obok zębatki otwiera listę ostatnich zdarzeń.
+- Dzwonek obok zębatki otwiera listę ostatnich zdarzeń. Liczbę przy nim
+  wyłączysz w ustawieniach.
 - Twoje saldo, dziennik i hasło zostają na tym komputerze, w folderze
   "centrum-lokalne\dane". Nie wysyłaj nikomu tego folderu.
   Po instalacji z pliku MSI leży on w:
   %LOCALAPPDATA%\Programs\Centrum dowodzenia Star Citizen
   Odinstalowanie go nie usuwa. Jeśli nie chcesz tych danych, skasuj folder sam.
+  Polityka prywatności jest na dole ustawień.
 
 GDY COŚ NIE DZIAŁA
 - Panel się nie otwiera: kliknij ikonę jeszcze raz. Jeśli to nie pomoże,
@@ -108,4 +110,5 @@ z folderu "centrum-lokalne". Ta wersja otwiera panel w przeglądarce,
 pod adresem http://127.0.0.1:8787
 O nowej wersji tylko powiadamia: pobierz nowy ZIP i rozpakuj go w to samo miejsce.
 
+Licencja: MIT, tekst w pliku LICENSE.txt.
 To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.

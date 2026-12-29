@@ -2,7 +2,7 @@
 
 [English version](PATCHNOTES.en.md)
 
-Pliki do pobrania są w [wydaniach](https://github.com/boo314/StarCitizenCommandCenter/releases). Instalator nowszej wersji uruchamia się tak samo jak pierwszy.
+Pliki do pobrania są w [wydaniach](https://github.com/AstraSoftLabs/AstraHub/releases). Instalator nowszej wersji uruchamia się tak samo jak pierwszy.
 
 ## 2026.12.29
 

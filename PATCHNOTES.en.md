@@ -2,7 +2,7 @@
 
 [Wersja polska](PATCHNOTES.md)
 
-Downloads are on the [releases page](https://github.com/boo314/StarCitizenCommandCenter/releases). You run the installer of a newer version the same way as the first one.
+Downloads are on the [releases page](https://github.com/AstraSoftLabs/AstraHub/releases). You run the installer of a newer version the same way as the first one.
 
 ## 2026.12.29
 

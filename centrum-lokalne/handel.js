@@ -64,12 +64,12 @@ function dzwon(k){
 // lista zostaje w przeglądarce; zapisane są same dane, a tekst powstaje przy rysowaniu, więc działa też po zmianie języka
 // sama nazwa układu niczego nie mówi: gra podaje ją, gdy statek jest w otwartym kosmosie
 const dokl=n=>n&&!/^(Stanton|Pyro|Nyx)( System)?$/.test(n)?n:'';
-const POW='sc-powiadomienia',powL=()=>{try{const l=JSON.parse(localStorage.getItem(POW)||'[]');return Array.isArray(l)?l.filter(z=>z.k!=='lot'||dokl(z.m)):[]}catch{return []}},powN=()=>+localStorage.getItem(POW+'-t')||0;
+const POW='sc-powiadomienia',powL=()=>{try{const l=JSON.parse(localStorage.getItem(POW)||'[]');return Array.isArray(l)?l.filter(z=>z.k!=='lot'||dokl(z.m)):[]}catch{return []}},powN=()=>+localStorage.getItem(POW+'-t')||0,powW=()=>localStorage.getItem(POW+'-bez')==='1'; // powW: gracz nie chce liczby przy dzwonku, wpisy zbierają się dalej
 const IK={lot:'M3 12h13M11 6l6 6-6 6M21 5v14',ladunek:'M4 8l8-4 8 4v8l-8 4-8-4ZM4 8l8 4 8-4M12 12v8',kiosk1:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',kiosk3:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 7v10M8.500 13.500 12 17l3.500-3.500',kiosk2:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12l3 3 5-6'};
 $('ust').insertAdjacentHTML('beforebegin','<button type="button" id="pow" data-dym="Powiadomienia" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15ZM10 21h4"/></svg><i hidden></i></button>');
 function powRys(){
   const l=powL(),d=$('powp');if(d.open)localStorage.setItem(POW+'-t',Date.now());
-  const n=l.filter(z=>z.t>powN()).length,b=$('pow'),i=b.querySelector('i');i.hidden=!n;i.textContent=n>9?'9+':n;b.setAttribute('aria-label',n?`Powiadomienia, nowe: ${n}`:'Powiadomienia');
+  const n=powW()?0:l.filter(z=>z.t>powN()).length,b=$('pow'),i=b.querySelector('i');i.hidden=!n;i.textContent=n>9?'9+':n;b.setAttribute('aria-label',n?`Powiadomienia, nowe: ${n}`:'Powiadomienia');
   $('powc').hidden=!l.length;
   $('powl').innerHTML=l.length?l.map(z=>{const dzis=new Date(z.t).toDateString()===new Date().toDateString(),op=[z.m,z.k==='kiosk2'&&z.n&&`zapisane towary: ${z.n}`,z.br?.length&&`brakuje: ${z.br.join(', ')}`].filter(Boolean);
     return `<li${z.t>powOd?' class="no"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[z.k]||IK.lot}"/></svg><div><b>${z.k==='ladunek'?z.b?'Koniec załadunku':'Koniec rozładunku':ZD.find(x=>x[0]===z.k)?.[1]||''}</b>${op.length?`<span>${op.map(E).join(', ')}</span>`:''}</div><time datetime="${new Date(z.t).toISOString()}">${new Date(z.t).toLocaleString('pl-PL',dzis?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</time></li>`}).join('')
@@ -143,6 +143,9 @@ const szuflada=(id,cls,w,tyt,html)=>{const d=document.createElement('dialog');d.
 document.addEventListener('click',e=>{const id=e.target.dataset?.szuf;if(id)$(id).showModal()});
 H.szuflada=szuflada;
 const powp=szuflada('powp','p','400px','Powiadomienia','<ul id="powl"></ul><div id="powu"><button type="button" id="powc">Wyczyść</button><button type="button" id="powd">Ustawienia dźwięków</button></div><p class="dim">Panel zapisuje zdarzenia tylko wtedy, gdy ta strona jest otwarta. Zostaje 50 ostatnich.</p>');document.querySelector('.uch[data-szuf=powp]').remove();
+$('dzg').insertAdjacentHTML('beforebegin','<label class="ust"><b>Liczba nowych powiadomień</b><input type="checkbox" role="switch" id="pws" aria-describedby="pwsd"><small id="pwsd">Pokazuje się przy dzwonku. Po wyłączeniu wpisy nadal trafiają na listę.</small></label>');$('pws').checked=!powW();
+// po włączeniu liczą się tylko wpisy od tej chwili
+$('pws').addEventListener('change',e=>{localStorage.setItem(POW+'-bez',e.target.checked?'0':'1');if(e.target.checked)localStorage.setItem(POW+'-t',Date.now());powRys()});
 $('pow').addEventListener('click',()=>{powOd=powN();powp.showModal();powRys()});powp.addEventListener('close',powRys);
 $('powc').addEventListener('click',()=>{localStorage.removeItem(POW);powRys();powp.querySelector('[data-zam]').focus()});
 $('powd').addEventListener('click',()=>{powp.close();$('ust').click();$('dzw').focus()});

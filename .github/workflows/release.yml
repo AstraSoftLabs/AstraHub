@@ -1,14 +1,19 @@
+# Znacznik v* buduje instalator i ZIP z plików repozytorium i publikuje wydanie.
+# Gałąź „proba-instalatora” albo ręczne uruchomienie tylko buduje i sprawdza instalator, niczego nie publikuje.
 name: Release
 on:
   push:
     tags: ['v*']
+    branches: ['proba-instalatora']
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  opis:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Sprawdź numer wersji (używa go automatyczna aktualizacja)
         run: test "v$(node -p "require('./centrum-lokalne/wersja.json').w")" = "$GITHUB_REF_NAME"
       - name: Sprawdź patchnotes (każde wydanie musi je mieć, PL i EN)
@@ -16,17 +21,67 @@ jobs:
           for f in PATCHNOTES.md PATCHNOTES.en.md; do
             awk -v w="## ${GITHUB_REF_NAME#v}" '$0==w{s=1;next} /^## /{s=0} s&&/^- /{n++} END{exit !n}' "$f" || { echo "Brak opisu wersji w $f"; exit 1; }
           done
+
+  instalator:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Zbuduj instalator
+        run: python -X utf8 budowa/zrob-msi.py Astra-Hub.msi
+      - name: Zainstaluj, uruchom i odinstaluj
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # powód błędu widać przy uruchomieniu bez otwierania pełnego logu
+          $krok = 'start'
+          trap { Write-Output "::error::${krok}: $($_.Exception.Message -replace '\s+', ' ')"; if (Test-Path msi.log) { $l = (Select-String -Path msi.log -Pattern 'Return value 3|Error \d{4}' -Context 6, 0 | Out-String) -replace '\s*\r?\n', '%0A'; if ($l) { Write-Output "::error::$($l.Substring(0, [Math]::Min(3000, $l.Length)))" } }; exit 1 }
+          function Msi($a) { $p = Start-Process msiexec.exe -ArgumentList "$a /l*v msi.log" -Wait -PassThru; if ($p.ExitCode) { throw "msiexec: $($p.ExitCode)" } }
+          $msi = (Resolve-Path Astra-Hub.msi).Path
+          $kat = "$env:LOCALAPPDATA\Programs\Centrum dowodzenia Star Citizen"
+          $krok = 'instalacja'
+          Msi "/i `"$msi`" /qn"
+          $krok = 'uruchomienie'
+          $env:CENTRUM_UKRYTE = '1'
+          $hub = Start-Process "$kat\okno\Astra Hub.exe" -PassThru
+          $ma = (Get-Content "$kat\centrum-lokalne\wersja.json" | ConvertFrom-Json).w
+          $jest = $null
+          foreach ($i in 1..60) {
+            try { $jest = (Invoke-RestMethod http://127.0.0.1:8787/api/aktualizacja -TimeoutSec 3).ta; break } catch { Start-Sleep 1 }
+          }
+          if ($jest -ne $ma) { throw "Panel nie odpowiada albo ma inną wersję: '$jest', oczekiwana '$ma'" }
+          $str = Invoke-WebRequest http://127.0.0.1:8787/ -UseBasicParsing
+          if ($str.Content -notmatch 'Astra Hub') { throw 'Zła strona panelu' }
+          Start-Sleep 5
+          if ($hub.HasExited) { throw "Okno zamknęło się samo, kod $($hub.ExitCode)" }
+          "Panel działa, wersja $jest"
+          $krok = 'odinstalowanie'
+          Msi "/x `"$msi`" /qn"
+          if (Test-Path "$kat\okno\Astra Hub.exe") { throw 'Program został po odinstalowaniu' }
+          if (-not (Test-Path "$kat\centrum-lokalne\dane")) { throw 'Odinstalowanie usunęło dane gracza' }
+          'Odinstalowanie działa, dane zostały'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalator
+          path: Astra-Hub.msi
+          if-no-files-found: error
+          retention-days: 7
+
+  wydanie:
+    needs: [opis, instalator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: instalator
       - name: Zbuduj ZIP
         run: >
           git archive --format=zip --prefix="Astra Hub/"
           -o Astra-Hub.zip HEAD
-          INSTRUKCJA.txt centrum-dowodzenia.html panel-narzedzi.html centrum-lokalne
-      - name: Pobierz instalator z gałęzi "instalator" i sprawdź sumę
-        run: |
-          git fetch --depth=1 origin instalator
-          # MSI ma ponad 100 MB, a tyle wynosi limit pliku w repozytorium, dlatego leży tam w częściach Astra-Hub.msi.aa, .ab…
-          for f in $(git ls-tree --name-only FETCH_HEAD | grep '^Astra-Hub\.msi\.' | sort); do git show "FETCH_HEAD:$f"; done > Astra-Hub.msi
-          sha256sum -c instalator.sha256
+          INSTRUKCJA.txt INSTRUCTIONS.txt LICENSE.txt centrum-dowodzenia.html panel-narzedzi.html centrum-lokalne
       - name: Opublikuj
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,15 +90,18 @@ jobs:
             echo 'Pobierz **Astra-Hub.msi** i kliknij go dwa razy. Nic więcej nie trzeba instalować.'
             echo
             echo 'Plik ZIP jest dla osób, które mają Node.js 22 lub nowszy. Potrzebne: Windows 10 lub 11, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
+            echo
+            echo '**English:** download **Astra-Hub.msi** and double-click it. The ZIP file is for people who have Node.js 22 or newer. You need Windows 10 or 11 and Star Citizen Alpha 5.0 or newer. Details are in INSTRUCTIONS.txt.'
           } > opis.md
+          # nazwa wydania, np. „1.0”, z wersja.json; numer z datą zostaje, bo porównuje go aktualizacja
+          T=$(node -p "const w=require('./centrum-lokalne/wersja.json');w.n?w.n+' ('+w.w+')':w.w")
           node .github/opis.mjs "$GITHUB_REF_NAME" opis.md > opis-wydania.md
-          gh release create "$GITHUB_REF_NAME" Astra-Hub.msi Astra-Hub.zip --verify-tag --latest --title "Astra Hub ${GITHUB_REF_NAME#v}" --notes-file opis-wydania.md
-      - name: Sprawdź opublikowane pliki i usuń gałąź tymczasową
+          gh release create "$GITHUB_REF_NAME" Astra-Hub.msi Astra-Hub.zip --verify-tag --latest --title "Astra Hub $T" --notes-file opis-wydania.md
+      - name: Sprawdź opublikowane pliki
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir kontrola
           gh release download "$GITHUB_REF_NAME" --dir kontrola
-          (cd kontrola && sha256sum -c ../instalator.sha256)
+          cmp Astra-Hub.msi kontrola/Astra-Hub.msi
           cmp Astra-Hub.zip kontrola/Astra-Hub.zip
-          git push origin --delete instalator

@@ -68,7 +68,7 @@ export function statki(dir){
   }
   async function szczegoly(id){
     const e=(await katalog()).find(x=>x.id===id);if(!e)return null;
-    const f=path.join(dir,id+'.json'),c=cache(f,DZIEN);if(c&&'str' in c&&[...c.buy,...c.rent].every(x=>x.ter!=null))return c;
+    const f=path.join(dir,id+'.json'),c=cache(f,DZIEN);if(c&&'str' in c&&'siatki' in c&&[...c.buy,...c.rent].every(x=>x.ter!=null))return c;
     const [w,u,r,b]=await Promise.all([e.ref?get(`${W}/${encodeURIComponent(e.ref)}`).then(j=>j.data).catch(()=>null):null,
       ...(e.uex?[get(U+'vehicles?id='+e.uex).then(j=>j.data?.find?.(x=>x.id===e.uex)),get(U+'vehicles_rentals_prices?id_vehicle='+e.uex).then(j=>j.data),get(U+'vehicles_purchases_prices?id_vehicle='+e.uex).then(j=>j.data)].map(p=>p.catch(()=>null)):[null,null,null])]);
     if(!w&&!u){const s=cache(f,1/0);if(s)return s;throw Error('brak danych')}
@@ -76,6 +76,7 @@ export function statki(dir){
     const im=w?.images?.[0],str=e.str||(await strony([[w?.name||e.name,e.name]]))[0];
     const o={id,name:e.name,man:w?.manufacturer?.name||u?.company_name||'',role:w?.role||'',size:w?.size_class??null,
       scu:w?.cargo_capacity??u?.scu??null,box:SKRZYNIA[id]??(Math.max(siatka(w),skrU(u))||null),qs:w?.quantum?.quantum_speed??null,crew:w?.crew?zaloga(w.crew):u?.crew?[u.crew,u.crew]:null,
+      siatki:(w?.cargo_grids||[]).map(g=>[g.width,g.length,g.height].map(x=>Math.round(x/1.25))),
       dim:w?.dimension?.length?[w.dimension.length,w.dimension.width,w.dimension.height]:u?.length?[u.length,u.width,u.height]:null,
       mass:w?.mass_total??u?.mass??null,hull:w?.health??null,shield:w?.shield?.hp??null,scm:w?.speed?.scm??null,max:w?.speed?.max??null,
       range:w?.quantum?.quantum_range??null,claim:w?.insurance?.claim_time??null,exp:w?.insurance?.expedite_time??null,expc:w?.insurance?.expedite_cost??null,

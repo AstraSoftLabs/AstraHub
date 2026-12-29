@@ -1,63 +1,52 @@
 # Astra Hub
 
-Dawniej „Centrum dowodzenia Star Citizen”.
+[Wersja polska](README.pl.md)
 
-Aplikacja dla Windows, która czyta dane z gry Star Citizen (Alpha 5.0 lub nowsza) i pomaga w handlu: proponuje trasy, liczy zysk, pilnuje paliwa kwantowego, odlicza lot i załadunek. Tylko czyta dane, niczego w grze nie klika i nie zmienia.
+A Windows app that reads data from Star Citizen (Alpha 5.0 or newer) and helps you trade: it suggests routes, works out profit, watches your quantum fuel and counts down flights and loading. It only reads data. It never clicks or changes anything in the game. The app is available in English and Polish.
 
-## Uruchomienie
+## Getting started
 
-Potrzebujesz Windows 10 lub 11. Instalator ma w środku wszystko, czego trzeba (aplikacja działa na [Electronie](https://www.electronjs.org/)).
+You need Windows 10 or 11. The installer contains everything (the app runs on [Electron](https://www.electronjs.org/)).
 
-1. Pobierz [instalator](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Astra-Hub.msi) i kliknij go dwa razy. Nie wymaga uprawnień administratora. Nie jest podpisany, więc Windows może ostrzec: wybierz „Więcej informacji”, potem „Uruchom mimo to”.
-2. Panel otworzy się sam we własnym oknie. Później uruchamia go ikona „Astra Hub” na pulpicie.
-3. W grze otwórz Options → Comms, FOIP, VR & Head Tracking i ustaw Game Telemetry na Yes. Local Services Access zostaw na Local Only.
-4. Skopiuj hasło przyciskiem Game Telemetry Passphrase i wklej je w panelu.
+1. Download the [installer](https://github.com/AstraSoftLabs/AstraHub/releases/latest/download/Astra-Hub.msi) and double-click it. It does not need administrator rights. It is not signed, so Windows may show a warning: choose “More info”, then “Run anyway”.
+2. The app opens in its own window. Later, start it with the “Astra Hub” icon on your desktop.
+3. Click **EN** in the top right corner to switch to English.
+4. In the game, open Options → Comms, FOIP, VR & Head Tracking and set Game Telemetry to Yes. Leave Local Services Access on Local Only.
+5. Copy the passphrase with the Game Telemetry Passphrase button and paste it into the app.
 
-O nowej wersji panel powie sam: sprawdza wydania w tym repozytorium przy starcie i co 6 godzin, a instaluje dopiero po kliknięciu. Nie wysyła przy tym żadnych danych z gry ani z panelu.
+The app tells you about new versions: it checks the releases in this repository at startup and every 6 hours, and installs one only after you click. It sends no game or app data when it does.
 
-Masz już Node.js 22 lub nowszy? Możesz użyć [paczki ZIP](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Astra-Hub.zip): rozpakuj ją i uruchom `centrum-lokalne/Astra Hub.cmd` (albo wpisz `node centrum-lokalne/serwer.mjs`). Ta wersja otwiera panel w przeglądarce.
+Already have Node.js 22 or newer? You can use the [ZIP package](https://github.com/AstraSoftLabs/AstraHub/releases/latest/download/Astra-Hub.zip): unpack it and run `centrum-lokalne/Astra Hub.cmd` (or `node centrum-lokalne/serwer.mjs`). This version opens in your browser.
 
-Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt). Zmiany w kolejnych wersjach: [PATCHNOTES.md](PATCHNOTES.md).
+Full player guide: [INSTRUCTIONS.txt](INSTRUCTIONS.txt). Changes in each version: [PATCHNOTES.en.md](PATCHNOTES.en.md).
 
-## Pliki
+## Privacy
 
-| Plik | Do czego służy |
-|---|---|
-| `centrum-dowodzenia.html` | główna strona panelu |
-| `panel-narzedzi.html` | lista narzędzi społeczności, z której korzysta zakładka „Narzędzia” |
-| `centrum-lokalne/serwer.mjs` | lokalny serwer; czyta telemetrię gry z `127.0.0.1:2942` |
-| `centrum-lokalne/dziennik-gry.mjs` | czyta `Game.log` i jego kopie |
-| `centrum-lokalne/automat.mjs` | zamienia zmiany salda i wpisy z logu na zakupy, sprzedaże i zlecenia |
-| `centrum-lokalne/zasoby.js` | zakładka „Handel”: zasoby, średnie ceny, spread i własna trasa z wieloma przystankami |
-| `centrum-lokalne/statystyki.js` | zakładka „Statystyki”: zysk, średnie ceny, stacje i transakcje dla każdego towaru |
-| `centrum-lokalne/mapa.js` | zakładka „Mapa”: układy, tunele, planety i miejsca ze szczegółami |
-| `centrum-lokalne/mapa.mjs` | dane mapy z UEX i ARK Starmap |
-| `centrum-lokalne/plan.mjs` | liczy własną trasę i odhacza jej kroki na podstawie dziennika |
-| `centrum-lokalne/kiosk.mjs`, `kiosk.ps1` | opcjonalny odczyt zapasu z kiosku: zrzut okna gry, rozpoznanie tekstu przez Windows, skasowanie zrzutu; domyślnie wyłączony |
-| `centrum-lokalne/trasy.mjs` | liczy trasy z cen UEX |
-| `centrum-lokalne/sctt.mjs` | ceny i zapasy z SC Trade Tools |
-| `centrum-lokalne/paliwo.mjs` | paliwo kwantowe |
-| `centrum-lokalne/statki.mjs` | katalog i szczegóły statków |
-| `centrum-lokalne/lokalne.js` | dokłada do strony dane na żywo |
-| `centrum-lokalne/jezyk.mjs`, `jezyk.js`, `en.json` | wersja angielska: słownik i przełącznik PL/EN; nowy tekst w kodzie wymaga wpisu w `en.json` |
-| `centrum-lokalne/handel.js` | części wspólne zakładek: wysuwane panele, wykresy, sygnał dźwiękowy |
-| `centrum-lokalne/hangar.js` | zakładka „Hangar”: Twoje statki, ich stan, wyniki i zasięg oraz porównanie statków do kupienia |
-| `centrum-lokalne/frakcje.mjs` | reputacja u frakcji: punkty ze zleceń w logu gry, progi rang ze Star Citizen Wiki |
-| `centrum-lokalne/postac.js` | zakładka „Postać”: stan postaci, historia salda, zlecenia, zakupy i reputacja |
-| `centrum-lokalne/zakladki.js` | pasek zakładek i ustawienia |
-| `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
-| `centrum-lokalne/samouczek.js` | samouczek zakładek (przycisk „?”): lista kroków i podświetlanie |
+Your balance, journal and telemetry passphrase are saved only in the `centrum-lokalne/dane/` folder on your computer. It is created on first start and excluded from the repository by `.gitignore`. Do not add it by hand and do not send it to anyone. Read the full [privacy policy](PRIVACY.md); it is also in the app, at the bottom of Settings.
 
-## Prywatność
+## Data sources
 
-Saldo, dziennik i hasło telemetrii zapisują się tylko w folderze `centrum-lokalne/dane/`. Powstaje on przy pierwszym uruchomieniu i jest wykluczony z repozytorium przez `.gitignore`. Nie dodawaj go ręcznie i nikomu nie wysyłaj.
+Prices and stock come from players ([UEX](https://uexcorp.space), [SC Trade Tools](https://sc-trade.tools)), and commodity names from the [Star Citizen Wiki](https://api.star-citizen.wiki). Map data comes from UEX and the [ARK Starmap](https://robertsspaceindustries.com/starmap). They may be out of date. Loading times and profit per hour are estimates.
 
-## Źródła danych
+## Code
 
-Ceny i zapasy pochodzą od graczy ([UEX](https://uexcorp.space), [SC Trade Tools](https://sc-trade.tools)), a nazwy towarów z [Star Citizen Wiki](https://api.star-citizen.wiki). Dane mapy pochodzą z UEX i [ARK Starmap](https://robertsspaceindustries.com/starmap). Mogą być nieaktualne. Czas załadunku i zysk na godzinę to szacunki.
+The code and its comments are in Polish; the English text is in `centrum-lokalne/en.json`. The Polish [README](README.pl.md) lists what each file does and how a release is made. GitHub Actions builds the installer from this repository (`budowa/zrob-msi.py`) with the official Electron release.
 
-To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.
+## Code signing policy
 
-## Nowe wydanie
+Releases are not signed yet. We are applying to the SignPath Foundation program. If the project is accepted: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-Instalator MSI powstaje na komputerze z Windows. Przed wydaniem trzeba go wypchnąć na tymczasową gałąź `instalator`, a jego sumę SHA-256 zapisać w `instalator.sha256`. Wypchnięcie znacznika `v*` (np. `v2026.12.23`) uruchamia `.github/workflows/release.yml`, które buduje ZIP, sprawdza instalator, publikuje oba pliki w Releases z opisem z `PATCHNOTES.md` i `PATCHNOTES.en.md` i usuwa tymczasową gałąź.
+- Committers, reviewers and approvers: [boo314](https://github.com/boo314)
+- Every release is built by [GitHub Actions](.github/workflows/release.yml) from the source code in this repository, and each signing request is approved by hand.
+- Privacy policy: [PRIVACY.md](PRIVACY.md). The app downloads prices and game data from the services listed there. It does not send your balance, transactions, player name, passphrase or screenshots.
+
+## License
+
+The code is available under the [MIT License](LICENSE.txt). It does not cover the parts made by others:
+
+- the Saira typeface: SIL Open Font License 1.1, full text in `centrum-lokalne/saira.json`,
+- Electron and Chromium in the installer: their licenses are in the app’s `okno` folder,
+- data downloaded from the services above, which stays under their own terms,
+- names and trademarks from Star Citizen, which belong to Cloud Imperium Games.
+
+This is an unofficial fan project, not affiliated with Cloud Imperium Games.

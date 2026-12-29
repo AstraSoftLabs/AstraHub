@@ -6,8 +6,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 
-const REPO='boo314/StarCitizenCommandCenter',API=process.env.CENTRUM_AKT||'https://api.github.com/repos/'+REPO,STRONA=`https://github.com/${REPO}/releases/latest`;
-const PLIK=/^(centrum-dowodzenia\.html|panel-narzedzi\.html|INSTRUKCJA\.txt|centrum-lokalne\/[\w-]+(\.[\w-]+)*\.(js|mjs|cjs|json|ps1|jpg|ico))$/,MAX=20e6;
+const REPO='AstraSoftLabs/AstraHub',API=process.env.CENTRUM_AKT||'https://api.github.com/repos/'+REPO,STRONA=`https://github.com/${REPO}/releases/latest`;
+const PLIK=/^(centrum-dowodzenia\.html|panel-narzedzi\.html|INSTRUKCJA\.txt|INSTRUCTIONS\.txt|LICENSE\.txt|centrum-lokalne\/[\w-]+(\.[\w-]+)*\.(js|mjs|cjs|json|ps1|jpg|ico))$/,MAX=20e6;
 export const nowsza=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const r=(x[i]||0)-(y[i]||0);if(r)return r>0}return false};
 // Pliki z paczki ZIP: {ścieżka bez głównego folderu: zawartość}. Nieznane nazwy pomija, uszkodzoną paczkę odrzuca.
 export function rozpakuj(b){
@@ -29,6 +29,10 @@ export function opisy(s){const c=String(s||'').replace(/\r/g,'').split('\n---\n'
 export function aktualizacje({KAT,DATA,okno,zajete=()=>false,gotowe=()=>{}}){
   const A=path.join(DATA,'aktualizacja'),F=path.join(A,'stan.json'),json=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
   const ta=json(path.join(KAT,'centrum-lokalne','wersja.json')),zap=s=>{fs.mkdirSync(A,{recursive:true});fs.writeFileSync(F+'.tmp',JSON.stringify(s));fs.renameSync(F+'.tmp',F)};
+  // stopka ustawień: wersja i jej data; kopia robocza bierze numer z patchnotes, a datę z najnowszego pliku
+  const wyd=()=>{const dz=w=>/^\d{4}\.\d+\.\d+/.test(w||'')?w.split('.').slice(0,3).map((x,i)=>i?x.padStart(2,'0'):x).join('-'):null;if(ta?.w)return {w:ta.w,n:ta.n||null,d:dz(ta.w)};
+    try{const L=path.join(KAT,'centrum-lokalne'),w=/^## (\d+(?:\.\d+)+)\s*$/m.exec(fs.readFileSync(path.join(KAT,'paczka','PATCHNOTES.md'),'utf8'))?.[1]||null,m=new Date(Math.max(...fs.readdirSync(L).filter(f=>/\.(js|mjs|cjs|json)$/.test(f)).map(f=>fs.statSync(path.join(L,f)).mtimeMs)));
+      return {w,d:[m.getFullYear(),m.getMonth()+1,m.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),rob:true}}catch{return {w:null,d:null,rob:true}}};
   let st=ta?.w?'':'robocza',nowa=null,opis=null,pliki=null,kiedy=0,trwa=null;
   const zGita=async(u,o={})=>{const r=await fetch(u,{headers:{'user-agent':'Astra-Hub',accept:o.acc||'application/vnd.github+json'},signal:AbortSignal.timeout(o.ms||15e3)});if(!r.ok)throw Error('http '+r.status);return r};
   async function sprawdzaj(){
@@ -71,6 +75,6 @@ export function aktualizacje({KAT,DATA,okno,zajete=()=>false,gotowe=()=>{}}){
   // wynik zapisuje okno chwilę po starcie serwera, więc do tego czasu czytamy go ponownie
   let poW=po(),czeka=json(F)?.st==='nowa';
   const wynik=()=>{if(czeka&&json(F)?.st!=='nowa'){czeka=false;poW=po()}return poW};
-  return {stan:()=>({st:trwa&&!nowa?'sprawdzam':st,ta:ta?.w||null,nowa,po:wynik()?.st||null}),szczegoly:()=>({st,ta:ta?.w||null,nowa,opis:opis||wynik()?.opis||null,po:wynik()?.st||null,kiedy,strona:STRONA}),sprawdz,zainstaluj,
+  return {stan:()=>({st:trwa&&!nowa?'sprawdzam':st,ta:ta?.w||null,nowa,po:wynik()?.st||null}),szczegoly:()=>({st,ta:ta?.w||null,nowa,wyd:wyd(),opis:opis||wynik()?.opis||null,po:wynik()?.st||null,kiedy,strona:STRONA}),sprawdz,zainstaluj,
     widziane(){const p=json(F);if(wynik()&&p)zap({...p,st:p.st==='ok'?'widziana':p.st,widziana:true});poW=null}};
 }

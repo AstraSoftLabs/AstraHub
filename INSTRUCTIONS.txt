@@ -1,0 +1,118 @@
+﻿ASTRA HUB
+Version 2026.12.29, for Star Citizen Alpha 5.0 or newer
+
+A Windows app that reads data from the game and helps you trade:
+it suggests routes, works out profit, watches fuel and counts down flights
+and loading. It only reads data. It never clicks or changes anything in the game.
+
+WHAT YOU NEED
+- Windows 10 or 11 and Star Citizen Alpha 5.0 or newer
+- an internet connection, to download commodity prices
+
+INSTALLATION
+1. Double-click "Astra-Hub.msi". You do not need to install anything else,
+   and you do not need administrator rights.
+2. Windows may show a blue "Windows protected your PC" window, because the
+   installer is not signed. If you got the file from a source you trust,
+   click "More info", then "Run anyway".
+3. The app then opens in its own window. If you used an older version in your
+   browser, a tab opens there for a moment to move your settings to the app.
+   You can close it afterwards.
+4. The app starts in Polish. Click EN in the top right corner for English.
+
+STARTING THE APP
+- Click the "Astra Hub" icon on the desktop or in the Start menu.
+- Closing the window turns the app off. You can minimise it while you play.
+- F11 turns on full screen, Ctrl with + or - changes the size, F5 refreshes.
+- New versions: the app checks GitHub at startup and every 6 hours. When there
+  is one, a "New version" button appears in the top bar. You see the list of
+  changes, and installation starts only when you click it. Your data stays, and
+  if the new version does not start, the previous one comes back. Sometimes a
+  new installer is needed, and the app will tell you.
+- Uninstalling: Windows Settings, Apps, Installed apps.
+
+CONNECTING TO THE GAME
+1. In the game, open Options, Comms, FOIP, VR & Head Tracking and scroll down.
+2. Set Game Telemetry to Yes. Leave Local Services Access on Local Only.
+3. Click Game Telemetry Passphrase to copy the passphrase,
+   and paste it into the app.
+The first time, the app also waits for your balance from the game.
+It appears by itself once connected.
+
+GOOD TO KNOW
+- Not sure where to start? The "?" button in the top right corner walks you
+  through the Trade, Statistics, Map and Hangar tabs.
+  You can turn the tutorials off in Settings (the gear).
+- At first, routes are worked out for the Argo RAFT (192 SCU). Add your ship in
+  the Hangar tab and click "Use in Trade" next to it. Its cargo hold and crate
+  sizes come from the ship database.
+- Trading starts with a commodity: pick one from the list, look at the average
+  prices, spread and stations, then build a route with "+ Buy" and "+ Sell".
+  A route can have many commodities and stops. After you click "Start route",
+  purchases and sales in the game tick off the steps by themselves.
+- The app learns from your transactions: they correct the station prices,
+  and it shows how much you earn on each commodity.
+- "Kiosk reader" button in the Trade tab (off at first): when you open
+  a commodity kiosk, the app takes a screenshot of the game window, reads the
+  stock from it and deletes the screenshot right away. Nothing is sent. It only
+  works in Windows and only while the game is the active window.
+- The Statistics tab shows profit, average prices, stations and transactions
+  for each commodity.
+- The Map tab opens on the system you are in, or on Stanton without a game
+  connection. It has all systems and tunnels. The mouse wheel zooms, and
+  clicking a system, planet or station opens its details. "Route" on the map or
+  "On map" in Trade shows the route you built.
+- The Hangar tab shows each ship's condition, its range on current fuel and
+  your results. "Compare and buy" lists ships you can buy in the game, and you
+  can set one as your goal.
+- The Character tab shows your character's condition, balance history,
+  contracts, reputation with factions and possible contracts. The game does not
+  share reputation: the app works it out from contracts in the log, and you can
+  set a rank you earned earlier next to the faction.
+- "Save" next to a route asks for a name (optional). You can change a loaded
+  route and overwrite it; the app warns you first.
+- Saved routes (the button at the right edge) show potential profit and average
+  time. The time comes from your own flights, or from an estimate if there are
+  none.
+- The crate button in the top bar opens your ship's cargo, in every tab. It
+  shows the ship from the route, and you can pick another ship from the list.
+  "Sync cargo" above the route adds it to the route as already bought.
+- Change the order of stops by dragging the dots next to the number, or with
+  the arrows.
+- The Tools tab is a catalogue of community sites and programs. You can pin
+  favourites at the top, and "Don't use these" warns about outdated ones.
+- Prices and stock come from players (UEX and SC Trade Tools), so they may be
+  out of date. Loading times and profit per hour are estimates.
+- Prices refresh every hour. You can also click "Refresh prices" in Trade.
+- Traded while the app was off? The transactions are added from the game log
+  after you start it again. You can also click "Sync transactions"
+  (Trade tab, "Game details").
+- The app has five sounds: end of flight, loading finished, kiosk scan started,
+  scroll the list and kiosk scan finished. In Settings you can turn them all
+  off at once or one by one.
+- The bell next to the gear opens the list of recent events. In Settings you
+  can turn off the number next to it.
+- Your balance, journal and passphrase stay on this computer, in the
+  "centrum-lokalne\dane" folder. Do not send this folder to anyone.
+  After installing from the MSI file it is in:
+  %LOCALAPPDATA%\Programs\Centrum dowodzenia Star Citizen
+  Uninstalling does not remove it. If you do not want this data, delete the
+  folder yourself. The privacy policy is at the bottom of Settings.
+
+WHEN SOMETHING DOES NOT WORK
+- The app does not open: click the icon again. If that does not help, restart
+  your computer. The reason for the error is shown in the app window.
+- "Waiting for the game": check that the game is running and that Game Telemetry
+  is set to Yes.
+- "The passphrase does not match": copy it from the game again.
+  You can also change it at any time in Settings (the gear).
+
+ZIP VERSION (for people who have Node.js 22 or newer)
+Unpack the whole ZIP into a normal folder and run "Astra Hub.cmd" from the
+"centrum-lokalne" folder. This version opens in your browser at
+http://127.0.0.1:8787
+It only tells you about new versions: download the new ZIP and unpack it in the
+same place.
+
+License: MIT, see LICENSE.txt.
+This is an unofficial fan project, not affiliated with Cloud Imperium Games.
