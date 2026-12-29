@@ -58,6 +58,8 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt). Zmiany w kolejny
 
 Saldo, dziennik i hasło telemetrii zapisują się tylko w folderze `centrum-lokalne/dane/`. Powstaje on przy pierwszym uruchomieniu i jest wykluczony z repozytorium przez `.gitignore`. Nie dodawaj go ręcznie i nikomu nie wysyłaj. Pełna [polityka prywatności](PRIVACY.pl.md) jest też w aplikacji, na dole ustawień.
 
+Lukę w zabezpieczeniach zgłoś prywatnie. Jak to zrobić, opisują [zasady bezpieczeństwa](SECURITY.pl.md).
+
 ## Źródła danych
 
 Ceny i zapasy pochodzą od graczy ([UEX](https://uexcorp.space), [SC Trade Tools](https://sc-trade.tools)), a nazwy towarów z [Star Citizen Wiki](https://api.star-citizen.wiki). Dane mapy pochodzą z UEX i [ARK Starmap](https://robertsspaceindustries.com/starmap). Mogą być nieaktualne. Czas załadunku i zysk na godzinę to szacunki.

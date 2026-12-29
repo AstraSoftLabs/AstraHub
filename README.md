@@ -24,6 +24,8 @@ Full player guide: [INSTRUCTIONS.txt](INSTRUCTIONS.txt). Changes in each version
 
 Your balance, journal and telemetry passphrase are saved only in the `centrum-lokalne/dane/` folder on your computer. It is created on first start and excluded from the repository by `.gitignore`. Do not add it by hand and do not send it to anyone. Read the full [privacy policy](PRIVACY.md); it is also in the app, at the bottom of Settings.
 
+Found a security problem? Report it privately, as described in the [security policy](SECURITY.md).
+
 ## Data sources
 
 Prices and stock come from players ([UEX](https://uexcorp.space), [SC Trade Tools](https://sc-trade.tools)), and commodity names from the [Star Citizen Wiki](https://api.star-citizen.wiki). Map data comes from UEX and the [ARK Starmap](https://robertsspaceindustries.com/starmap). They may be out of date. Loading times and profit per hour are estimates.
