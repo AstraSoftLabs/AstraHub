@@ -4,6 +4,12 @@
 
 Aplikacja dla Windows, która czyta dane z gry Star Citizen (Alpha 5.0 lub nowsza) i pomaga w handlu: proponuje trasy, liczy zysk, pilnuje paliwa kwantowego, odlicza lot i załadunek. Tylko czyta dane, niczego w grze nie klika i nie zmienia.
 
+![Zakładka Handel: lista towarów, ceny na stacjach i trasa w pętli z ładunkiem na pokładzie](screenshots/trade-pl.png)
+
+![Zakładka Statystyki: zysk z każdego towaru, wykresy cen i historia transakcji](screenshots/statistics-pl.png)
+
+*Saldo i transakcje na zrzutach są zmyślone.*
+
 ## Uruchomienie
 
 Potrzebujesz Windows 10 lub 11. Instalator ma w środku wszystko, czego trzeba (aplikacja działa na [Electronie](https://www.electronjs.org/)).

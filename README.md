@@ -4,6 +4,12 @@
 
 A Windows app that reads data from Star Citizen (Alpha 5.0 or newer) and helps you trade: it suggests routes, works out profit, watches your quantum fuel and counts down flights and loading. It only reads data. It never clicks or changes anything in the game. The app is available in English and Polish.
 
+![Trade tab: commodity list, prices per station and a looped route with cargo on board](screenshots/trade-en.png)
+
+![Statistics tab: profit per commodity, price charts and transaction history](screenshots/statistics-en.png)
+
+*Screenshots use made-up balance and transactions.*
+
 ## Getting started
 
 You need Windows 10 or 11. The installer contains everything (the app runs on [Electron](https://www.electronjs.org/)).
