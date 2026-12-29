@@ -1,7 +1,7 @@
 import {czasLad,oplataLad,RAFT,ROZLADUNEK} from './trasy.mjs';
 // Automatyczne księgowanie zmian salda z telemetrii. Czysta logika: bez sieci i plików.
 const MIN=6e4;
-// Nazwy miejsc i towarów muszą zgadzać się z tablicą R w centrum-dowodzenia.html
+// Trasy wbudowane: stacje i towary, od których zaczyna dziennik, zanim gracz coś kupi
 export const TRASY={
  stanton:{a:['MIC-L1','Shallow Frontier'],b:['HUR-L5','High Course'],l:[{c:'Medical Supplies',box:1},{c:'Methane',box:1}]},
  pyro:{a:['Ashland'],b:["Chawla's Beach"],l:[{c:'CK13-GID Seed Blend',box:8},{c:'Elespo',box:2}]}
@@ -9,11 +9,11 @@ export const TRASY={
 // Red Wind 5.0.0 (SCMDB): [stawka od, do, reputacja]
 const RW=[[301250,301250,250],[172250,258250,250],[747000,747000,200],[523000,523000,200],[326500,510500,200],[315000,745250,500],[958250,958250,1000],[795750,795750,1000],[1268250,1691000,2000],[2113750,2113750,4000]];
 const PROGI={Rookie:200,Junior:500,Member:950,Experienced:2650,Senior:7400,Master:16600};
-// Trasy wybrane z listy są w dokumentach routes/, dwie pierwsze są wbudowane.
-const trasa=(db,id)=>db['routes/'+id]||TRASY[id]||TRASY.stanton;
+// Pozostałe trasy są w dokumentach routes/.
+export const trasa=(db,id)=>db['routes/'+id]||TRASY[id]||TRASY.stanton;
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
 const F=n=>Math.round(n).toLocaleString('pl-PL',{useGrouping:'always'});
-const CORE=['tryb','route','step','hold','lapStart','lapPL','rep','repMin','rank','statek'];
+const CORE=['route','step','hold','lapStart','lapPL','rep','repMin','rank','statek'];
 
 // Brama między układami nazywa się tak samo po obu stronach, a cennik dopisuje układ: „Pyro Gateway (Stanton)”
 export function zUkladem(h){const s=String(h[0]||'').match(/^(Stanton|Pyro|Nyx)\b/)?.[1];return s?h.map((n,i)=>i&&/^\w+ Gateway$/.test(n)?`${n} (${s})`:n):h}
@@ -216,7 +216,7 @@ export function synchronizuj(db,h,now,zywe=null,zle=[]){
 }
 
 // Towar kupiony poza trasą i jeszcze niesprzedany trafia na pokład: na obecną trasę, jeśli do niej pasuje,
-// a jeśli nie, na skok do kupca, którego poda znajdz(towar, stacja, ilość) → {trasa, ceny} albo null.
+// a jeśli nie, na lot do kupca, którego poda znajdz(towar, stacja, ilość) → {trasa, ceny} albo null.
 // h: funkcja zwracająca ruchy z logu gry, potrzebna tylko do czasu załadunku. Zwraca null, gdy nie ma czego przyjąć.
 export function naPoklad(db,znajdz,now,h=null){
   const S0=db['state/main'];if(!S0||S0.hold>0||S0.step%2||db['state/ask'])return null;
@@ -236,17 +236,17 @@ export function naPoklad(db,znajdz,now,h=null){
   let out={...db},i=noga(trasa(db,S0.route),true);
   if(i===undefined){
     const w=znajdz(c,st,zost);
-    if(w){const sk=S0.tryb==='skoki',n=zmienTrase(db,w.trasa,w.ceny,now,sk?{tryb:'skoki'}:{});if(n.error)return null;
-      out=n.db;if(!sk&&w.trasa.id!==S0.route)out['state/main']={...out['state/main'],wroc:S0.route};i=0}
+    if(w){const n=zmienTrase(db,w.trasa,w.ceny,now);if(n.error)return null;
+      out=n.db;if(w.trasa.id!==S0.route)out['state/main']={...out['state/main'],wroc:S0.route};i=0}
     else if((i=noga(trasa(db,S0.route),false))===undefined)return null;
   }
   const S={...out['state/main']},key='prices/'+S.route,pp=out[key]||{};
   if(!S.lapStart||i===0){S.lapStart=l[0].e.t;S.lapPL=0}
   let hold=0;
-  for(const {e,q} of l){const n={...e,pp,prev:{...e.prev,tryb:S.tryb??null,route:S.route,step:i*2+(hold?1:0),hold,lapStart:hold||i?S.lapStart:null,lapPL:S.lapPL||0}};delete n.poza;out['log/'+e.id]=n;hold+=q;S.lapPL=(S.lapPL||0)+e.v}
+  for(const {e,q} of l){const n={...e,pp,prev:{...e.prev,route:S.route,step:i*2+(hold?1:0),hold,lapStart:hold||i?S.lapStart:null,lapPL:S.lapPL||0}};delete n.poza;out['log/'+e.id]=n;hold+=q;S.lapPL=(S.lapPL||0)+e.v}
   // część mogła już zostać sprzedana poza trasą: jej przychód należy do tego samego okrążenia
   if(zost<q)for(const e of Object.values(out).filter(e=>e?.k==='trade'&&e.poza&&e.t>l[0].e.t&&e.x.startsWith('Sprzedaż')&&norm(e.x).includes('scu'+norm(c)))){const n={...e,prev:{...e.prev,route:S.route}};delete n.poza;out['log/'+e.id]=n;S.lapPL+=e.v}
-  S.step=i*2+1;S.hold=zost;S.dolot=null;
+  S.step=i*2+1;S.hold=zost;
   const o=l.at(-1),pr=Math.round((Math.abs(o.e.v)-o.opl)/o.q);if(pr>0)out[key]={...pp,['l'+i]:{...pp['l'+i],buy:pr,buyAt:o.e.t}};
   const cz=lad((h?.()||[]).filter(m=>m.typ==='buy'&&m.c&&norm(m.c)===norm(c)&&l.some(x=>x.e.t-m.t>-1e4&&x.e.t-m.t<12e4)));if(cz)S.lad=dolicz(S.lad,cz,true,o.e.t);
   out['state/main']=S;return {db:out,q:zost,c};
@@ -263,11 +263,9 @@ export function odpowiedz(db,q){
 }
 
 // Zmiana trasy: dozwolona bez ładunku i bez otwartego pytania. Rozpoczęte okrążenie zostaje zamknięte we wpisie.
-// o: {tryb:'skoki', z: stacja}, w trybie skoków zmiana celu nie zaśmieca dziennika
-export function zmienTrase(db,trasa,ceny,now,o={}){
-  const tryb={tryb:o.tryb||null,wroc:null,...(o.z!==undefined?{skokZ:o.z}:{})};
+export function zmienTrase(db,trasa,ceny,now){
   const S={...db['state/main']},out={...db};
-  if(S.route===trasa.id&&S.step===0){out['state/main']={...S,...tryb};return {db:out}}
+  if(S.route===trasa.id&&S.step===0){out['state/main']={...S,wroc:null};return {db:out}}
   if(S.hold>0)return {error:'Najpierw sprzedaj ładunek z obecnej trasy.'};
   if(db['state/ask'])return {error:'Najpierw odpowiedz na pytanie o ostatnią zmianę salda.'};
   const id=now.toString(36)+Math.random().toString(36).slice(2,6),prev=Object.fromEntries(CORE.map(k=>[k,S[k]??null]));
@@ -276,7 +274,7 @@ export function zmienTrase(db,trasa,ceny,now,o={}){
   for(const k of Object.keys(ceny)){const a=st[k]||{},b=ceny[k];n[k]={...a,...((b.buyAt||0)>=(a.buyAt||0)?{buy:b.buy,buyAt:b.buyAt,stock:b.stock}:{}),...((b.sellAt||0)>=(a.sellAt||0)?{sell:b.sell,sellAt:b.sellAt}:{}),...(b.stockAt?{stock:b.stock,stockAt:b.stockAt}:{}),...(b.demAt?{dem:b.dem,mag:b.mag,poj:b.poj,demAt:b.demAt}:{})}}
   out['prices/'+trasa.id]=n;
   const lap=S.lapStart&&S.lapPL?{lap:{pl:S.lapPL,ms:now-S.lapStart}}:null;
-  if(!o.tryb||lap)out['log/'+id]={id,t:now,k:'skip',x:'Zmiana trasy na: '+trasa.n,v:0,b:S.bal,prev,auto:true,...lap};
-  Object.assign(S,{route:trasa.id,step:0,hold:0,lapStart:null,lapPL:0,lad:S.lad&&!S.lad.buy&&S.lad.do>now?S.lad:null},tryb);out['state/main']=S;
+  out['log/'+id]={id,t:now,k:'skip',x:'Zmiana trasy na: '+trasa.n,v:0,b:S.bal,prev,auto:true,...lap};
+  Object.assign(S,{route:trasa.id,step:0,hold:0,lapStart:null,lapPL:0,lad:S.lad&&!S.lad.buy&&S.lad.do>now?S.lad:null,wroc:null});out['state/main']=S;
   return {db:out};
 }

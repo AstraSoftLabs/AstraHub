@@ -99,7 +99,7 @@ d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();d.close
 p.addEventListener('click',otworz);addEventListener('resize',ustaw);
 // wyłącznik w ustawieniach; domyślnie włączone
 const KW='centrum-samouczek-wyl';let wyl=false;try{wyl=localStorage.getItem(KW)==='1'}catch{}
-const lw=document.createElement('label');lw.className='ust';lw.innerHTML='<b>Samouczki</b><input type="checkbox" role="switch" id="usa" aria-describedby="usad"><small id="usad">Przycisk „?” i samouczek przy pierwszym wejściu na zakładkę.</small>';$('uek').closest('label').before(lw);
+const lw=document.createElement('label');lw.className='ust';lw.innerHTML='<b>Samouczki</b><input type="checkbox" role="switch" id="usa" aria-describedby="usad"><small id="usad">Przycisk „?” i samouczek przy pierwszym wejściu na zakładkę.</small>';$('uhf').before(lw);
 $('usa').checked=!wyl;$('usa').addEventListener('change',e=>{wyl=!e.target.checked;try{localStorage.setItem(KW,wyl?'1':'0')}catch{}zakl()});
 const zakl=()=>{p.hidden=wyl||!KROKI[tab()]};addEventListener('hashchange',()=>{if(d.open)d.close();zakl()});zakl();
 // za pierwszym razem otwiera się sam, ale dopiero gdy zakładka ma już dane i nic innego nie jest otwarte

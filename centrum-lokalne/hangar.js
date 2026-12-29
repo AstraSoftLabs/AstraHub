@@ -224,7 +224,7 @@ $('hs2').addEventListener('click',async e=>{const b=e.target.closest('button'),x
   if(a==='otworz')location.hash='handel';
   else if(b.dataset.gd){location.hash='mapa';C.mapa?.stacja(null,+b.dataset.gd)}
   else if(b.dataset.t){U.tab=b.dataset.t;zapU();fokT=true;C.hangar()}
-  else if(a==='handel'){b.disabled=true;try{await C.api('/api/statek-tras',{id:x.id});await C.wczytaj();location.hash='handel'}catch(r){kom(r.message);b.disabled=false}C.hangar()}
+  else if(a==='handel'){b.disabled=true;try{await C.api('/api/statek-tras',{id:x.id});await C.wczytaj();location.hash='handel'}catch(r){kom(r.message)}b.disabled=false;C.hangar()}
   else if(a==='mapa'){const z=D?.zas?.[x.id];if(z){location.hash='mapa';C.mapa?.stacja(z.sys,z.t)}}
   else if(a==='wlas')zapisz(x.id,{...x,own:x.own==='rent'?'own':'rent'});
   else if(a==='usun'){if(Date.now()-usun>4e3){usun=Date.now();b.textContent='Na pewno usunąć?';setTimeout(()=>{if(b.isConnected)b.textContent='Usuń z listy'},4e3)}else{usun=0;zapisz(x.id,null)}}

@@ -1,4 +1,4 @@
-﻿ASTRA HUB (dawniej Centrum dowodzenia Star Citizen)
+﻿ASTRA HUB
 Wersja 1.0.0, dla Star Citizen Alpha 5.0 lub nowszej
 
 Aplikacja dla Windows, która czyta dane z gry i pomaga w handlu:
@@ -15,9 +15,7 @@ INSTALACJA
 2. Windows może pokazać niebieskie okno "System Windows ochronił ten komputer",
    bo instalator nie ma płatnego podpisu. Jeśli plik masz z zaufanego miejsca,
    kliknij "Więcej informacji", a potem "Uruchom mimo to".
-3. Po instalacji panel sam otworzy się we własnym oknie. Jeśli używałeś go
-   wcześniej w przeglądarce, na chwilę otworzy się tam karta, która przeniesie
-   Twoje ustawienia do aplikacji. Potem możesz ją zamknąć.
+3. Po instalacji panel sam otworzy się we własnym oknie.
 
 URUCHAMIANIE
 - Kliknij ikonę "Astra Hub" na pulpicie albo w menu Start.

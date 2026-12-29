@@ -80,7 +80,7 @@ let U={sys:'Stanton',mi:null,rd:null,so:'z',pa:false,ni:false,ja:false,gd:'',c:n
 const zapU=()=>{try{localStorage.setItem('sc-zasoby',JSON.stringify(U))}catch{}};
 let his=null,kioT=0,ileG=-1,D=null,W=null,kiedy=0,trwa=false,blad='',Z=[];
 // rodzaje miejsc: st = stacje, pl = placówki, mi = miasta; bez własnego wyboru obowiązuje starsze ustawienie
-const miejsca=()=>U.rd||{placowki:['st','pl'],wszedzie:['st','pl','mi']}[U.mi||H.S.cel]||['st'],aktywna=()=>document.body.dataset.tab==='zasoby';
+const miejsca=()=>U.rd||['st'],aktywna=()=>document.body.dataset.tab==='zasoby';
 const pas=(t,m=miejsca())=>t&&(!U.sys||t.sys===U.sys)&&m.includes(t.rodz);
 const tuH=()=>{const l=C.live;return l?.status==='ok'&&l.loc?.h?.length>1?norm(l.loc.h.slice(1).join(' ')).replace(/[^a-z0-9]/g,''):''};
 const tuT=t=>{const h=tuH(),k=x=>norm(x).replace(/\(.*\)/,'').replace(/[^a-z0-9]/g,'');return !!h&&!['stanton','pyro','nyx'].some(u=>u!==norm(t.sys)&&norm(C.live.loc.h[0]).startsWith(u))&&(h.includes(k(t.pelna))||(k(t.n).length>4&&h.includes(k(t.n))))};

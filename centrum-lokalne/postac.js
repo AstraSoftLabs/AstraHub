@@ -18,7 +18,7 @@ const st=document.createElement('style');st.textContent=`
 #pos .hdl{margin-top:8px}#pos .hdl.je{grid-template-columns:minmax(0,1fr)}
 #ptb{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}#ptb button{border:0;border-radius:6px 6px 0 0;color:var(--dim);font-weight:600;font-size:17px;min-height:42px}#ptb button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -3px var(--coral)}#ptb button:focus-visible{outline-offset:-3px}
 #pok{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}#pok button{border:0;border-radius:0;color:var(--dim);font-weight:600}#pok button[aria-pressed=true]{background:var(--cyan);color:var(--dark)}#pok button:focus-visible{outline-offset:-3px}
-#pos table{margin:0;font-variant-numeric:tabular-nums}#pos th{font-size:14px;padding:6px 10px 6px 0}#pos td{padding:8px 10px 8px 0;font-size:16px;line-height:1.25}#pos td small{display:block;font-size:13px;color:var(--dim)}#pos :is(td,th):last-child{padding-right:0}#pos td:first-child{white-space:nowrap}#ptr :is(td,th):first-child{width:1%;padding-right:20px}#pos tr.dz td{padding-top:18px;font-size:14px;font-weight:600;color:var(--dim)}#pos #jobs td:first-child{white-space:normal}
+#pos table{margin:0;font-variant-numeric:tabular-nums}#pos th{font-size:14px;padding:6px 10px 6px 0}#pos td{padding:8px 10px 8px 0;font-size:16px;line-height:1.25}#pos td small{display:block;font-size:13px;color:var(--dim)}#pos :is(td,th):last-child{padding-right:0}#pos td:first-child{white-space:nowrap}#ptr :is(td,th):first-child{width:1%;padding-right:20px}#pos tr.dz td{padding-top:18px;font-size:14px;font-weight:600;color:var(--dim)}
 #pos .wyk{grid-template-columns:minmax(0,1fr)}#pos .wyk h3{margin:0}#pun{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:16px;font-size:14px;color:var(--dim)}
 @media(min-width:1561px){#ptr #psk{grid-template-columns:1fr 1.7fr .8fr 1fr}}.proz{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 10px;margin-top:2px;font-size:13px;font-variant-numeric:tabular-nums}.proz.pi{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}.proz span+span{color:var(--ink);font-weight:600;margin-left:auto}#ps3 .hz4{grid-template-columns:1fr 1fr}.pfr{border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#18244a,#0c1430);margin-top:8px}.pfr.ot{border-color:var(--coral)}#pos .pfr>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;padding:9px 14px;cursor:pointer;font-size:16px;line-height:1.3;border-radius:10px}#pos .pfr>button:hover{background:#22305c}#pos .pfr>button:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}.pfr span{color:var(--dim);font-size:14px;text-align:right}.pfr>button b+span b{color:var(--ink);font-size:16px}.pfr .hpa{grid-column:1/-1;height:6px}.pfd{padding:2px 14px 14px}.pfd p{font-size:15px;line-height:1.4;color:var(--dim);margin-top:6px}
 .pfd ol{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px 4px;margin:12px 0 0;padding:0}.pfd li{border-top:6px solid var(--line);padding-top:4px;font-size:14px;line-height:1.2}.pfd li.h{border-color:var(--cyan)}.pfd li.n{font-weight:700}.pfd li small{display:block;font-size:12px;color:var(--dim);font-weight:400}
@@ -35,13 +35,10 @@ const sek=document.createElement('section');sek.className='band zk';sek.id='pos'
 sek.innerHTML=`<div><div class="pz" id="ppa"><span class="kr" id="pp0"></span><span id="pp1"></span><span id="pp2"></span><span id="pp3" class="zl"></span></div>
 <div id="pkl"><section class="pz" id="ps1" aria-label="Twoja postać"><div class="hsc"><div id="pid">${HELM}<div><h2 id="pn"></h2><p id="pst"></p></div></div><div id="pz1"></div><div id="pst2"></div></div></section>
 <section class="pz" id="ps2" aria-label="Historia"><div id="ptb" role="tablist" aria-label="Historia">${TABY.map(([k,n])=>`<button type="button" role="tab" id="pt-${k}" data-t="${k}" aria-controls="ptr">${n}</button>`).join('')}</div><div class="hsc" id="ptr" role="tabpanel">
-<div id="psa"><div id="pok" role="group" aria-label="Okres">${OKR.map(([k,n])=>`<button type="button" data-ok="${k}">${n}</button>`).join('')}</div><div class="hz4" id="psk"></div><div class="wyk"><section><div class="gl"><h3>Saldo w czasie</h3></div><div class="wk" id="pwy"></div></section></div><div id="phi" style="margin-top:14px"></div><div id="pun"></div></div>
+<div id="psa"><div id="pok" role="group" aria-label="Okres">${OKR.map(([k,n])=>`<button type="button" data-ok="${k}">${n}</button>`).join('')}</div><div class="hz4" id="psk"></div><div class="wyk"><section><div class="gl"><h3>Saldo w czasie</h3></div><div class="wk" id="pwy"></div></section></div><div id="phi" style="margin-top:14px"></div><div id="pun"><button type="button" id="undo">Cofnij ostatni wpis</button><span id="puo"></span></div></div>
 <div id="pin"></div></div></section>
 <section class="pz" id="ps3" aria-label="Reputacja i statystyki gry"><div class="hsc"><div id="pko"></div><h2>Reputacja</h2><p class="hmu dim" id="pro" style="margin-top:4px"></p><div id="prf"></div><div id="pgr"></div></div></section></div></div>`;
 $('han').after(sek);
-// zlecenia Red Wind dla rangi rysuje strona główna, więc tabela jest tu tylko przeniesiona; zwinięta wraca do ukrytej sekcji, bo strona dalej ją wypełnia
-const zlecRW=document.createElement('div');{const tb=$('jobs').closest('table'),op=tb.nextElementSibling;op.className='hmu dim';op.style.marginTop='10px';tb.style.marginTop='14px';zlecRW.append(tb,op);$('wind').append(zlecRW);$('pun').append($('undo'));$('undo').insertAdjacentHTML('afterend','<span id="puo"></span>')}
-
 let U={t:'saldo',ok:'all'};try{U={...U,...JSON.parse(localStorage.getItem('sc-postac')||'{}')}}catch{}
 if(!TABY.some(t=>t[0]===U.t))U.t='saldo';if(!OKR.some(o=>o[0]===U.ok))U.ok='all';
 const zapU=()=>{try{localStorage.setItem('sc-postac',JSON.stringify(U))}catch{}};
@@ -127,14 +124,14 @@ function wiersz(f){
 ${inne.length?`<p>Osobne liczniki: ${inne.map(([k,v])=>`${E(TORY[k]||k)} ${zn(v)}`).join(', ')}.</p>`:''}
 <ol>${f.progi.filter(p=>p[1]>=0||f.pkt<0).map(p=>`<li class="${zn_&&f.pkt>=p[1]?'h':''}${zn_&&p===ra?' n':''}">${E(p[0])}<small>od ${N(p[1])}</small></li>`).join('')}</ol>
 <button type="button" data-ko="${f.id}" style="margin-top:12px">Możliwe kontrakty</button>
-<form data-k="${f.id}"><label>Inna ranga w mobiGlas?<select name="v"><option value="">Wybierz rangę</option>${f.progi.map(p=>`<option value="${p[1]}">${E(p[0])}</option>`).join('')}</select></label><button type="submit">Zapisz</button>${f.kor?'<button type="button" data-us="1">Usuń poprawkę</button>':''}</form>${f.kor?`<p>Poprawione ${kiedy(f.kor.t)}. Panel dolicza późniejsze zlecenia.</p>`:''}${/^Red Wind/.test(f.n)?'<div id="prw"></div>':''}</div>`}</div>`;
+<form data-k="${f.id}"><label>Inna ranga w mobiGlas?<select name="v"><option value="">Wybierz rangę</option>${f.progi.map(p=>`<option value="${p[1]}">${E(p[0])}</option>`).join('')}</select></label><button type="submit">Zapisz</button>${f.kor?'<button type="button" data-us="1">Usuń poprawkę</button>':''}</form>${f.kor?`<p>Poprawione ${kiedy(f.kor.t)}. Panel dolicza późniejsze zlecenia.</p>`:''}</div>`}</div>`;
 }
 function reput(){
   if($('prf').contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
   set('pro',R?.frakcje.length?'Gra nie podaje reputacji. Panel sumuje punkty za zlecenia z logu gry, według Star Citizen Wiki. Rangę zdobytą wcześniej ustaw we frakcji.'+(R.brak&&!R.trwa?` Bez danych o punktach: ${R.brak}.`:''):rBlad||R&&!R.trwa?'Nie udało się pobrać listy frakcji. Panel spróbuje ponownie.':'Pobieram listę frakcji…');
   if(!R)return;const m=moje(),r=R.frakcje.filter(f=>!m.includes(f)),fo=$('prf').contains(document.activeElement)?document.activeElement.dataset.f||(document.activeElement.id==='pfw'?'pfw':''):'';
   const h=m.map(wiersz).join('')+(r.length?`<button type="button" id="pfw" aria-expanded="${wsz}">${wsz?'Ukryj pozostałe frakcje':`Pozostałe frakcje: ${r.length}`}</button>${wsz?r.map(wiersz).join(''):''}`:'');
-  if(last.prf===h)return;$('wind').append(zlecRW);set('prf',h);$('prw')?.append(zlecRW);
+  if(last.prf===h)return;set('prf',h);
   if(fo)(fo==='pfw'?$('pfw'):$('prf').querySelector(`[data-f="${fo}"]`))?.focus();
 }
 const popraw=async(id,v)=>{const d={...C.docs['state/frakcje']};if(v==null)delete d[id];else d[id]={pkt:v,t:Date.now()};document.activeElement?.blur();
@@ -189,7 +186,7 @@ const idz=k=>{U.t=k;zapU();C.postac();$('ptr').scrollTop=0};
 $('ptb').addEventListener('click',e=>{if(e.target.dataset.t)idz(e.target.dataset.t)});
 $('ptb').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const i=TABY.findIndex(t=>t[0]===U.t);idz(TABY[(i+d+TABY.length)%TABY.length][0]);$('pt-'+U.t).focus()});
 $('psa').addEventListener('click',e=>{const d=e.target.dataset;if(d.ok){U.ok=d.ok;ile=40;zapU();C.postac()}else if(d.w){ile+=100;C.postac()}});
-$('undo').addEventListener('click',()=>setTimeout(C.postac));
+$('undo').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{await C.cofnij();C.postac()}catch(x){last.puo='';$('puo').textContent=x.message}b.disabled=false});
 // kolumny sięgają do dołu okna, tak jak w Handlu
 const mierz=()=>{const o=$('pkl'),r=o.getBoundingClientRect();if(!r.width)return;const v=Math.ceil(r.top+scrollY+14)+'px';if(o.style.getPropertyValue('--hg')!==v)o.style.setProperty('--hg',v)};
 {const ro=new ResizeObserver(()=>{mierz();C.postac()});for(const e of [$('ppa'),$('zk')])ro.observe(e);addEventListener('resize',()=>{mierz();C.postac()});addEventListener('hashchange',()=>setTimeout(()=>{mierz();C.postac()}))}

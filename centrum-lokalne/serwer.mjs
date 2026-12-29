@@ -11,27 +11,27 @@ import {statki} from './statki.mjs';
 import {dziennikGry} from './dziennik-gry.mjs';
 import {kioski} from './kiosk.mjs';
 import {poAngielsku,daneEn,czyEn} from './jezyk.mjs';
-import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,TRASY} from './automat.mjs';
+import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,trasa,TRASY} from './automat.mjs';
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
 import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku,jestPetla,nastepnyKurs} from './plan.mjs';
 import {mapy} from './mapa.mjs';
 import {aktualizacje} from './aktualizacja.mjs';
 import {siatkiStatku,rozloz,rozmiary} from './uklad.mjs';
 import {frakcje} from './frakcje.mjs';
-import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny,ROZLADUNEK} from './trasy.mjs';
+import {trasy,RAFT,ROZLADUNEK} from './trasy.mjs';
 
 const DIR=path.dirname(fileURLToPath(import.meta.url));
 const PORT=+process.env.CENTRUM_PORT||8787, GRA=+process.env.SC_PORT||2942;
 // Nowe uruchomienie zastępuje poprzednie, zanim wczyta dane. Zamyka wyłącznie ten sam program na tym samym porcie.
 const zajety=()=>new Promise(r=>{const c=net.connect(PORT,'127.0.0.1');c.once('connect',()=>{c.destroy();r(true)});c.once('error',()=>r(false))});
 if(await zajety()){
-  console.log('Zamykam poprzednio uruchomione centrum.');
+  console.log('Zamykam poprzednio uruchomiony Astra Hub.');
   try{execFileSync('powershell.exe',['-NoProfile','-Command',`
 $o=(Get-NetTCPConnection -LocalPort ${PORT} -State Listen).OwningProcess|Select-Object -First 1
 $p=Get-CimInstance Win32_Process -Filter "ProcessId=$o"
 if(($p.Name -eq 'node.exe' -or $p.Name -eq 'Astra Hub.exe') -and $p.CommandLine -like '*centrum-lokalne*serwer.mjs*'){
   $r=Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)"
-  if($r.Name -eq 'cmd.exe' -and ($r.CommandLine -like '*Uruchom centrum.cmd*' -or $r.CommandLine -like '*Astra Hub.cmd*')){Stop-Process -Id $r.ProcessId -Force}
+  if($r.Name -eq 'cmd.exe' -and $r.CommandLine -like '*Astra Hub.cmd*'){Stop-Process -Id $r.ProcessId -Force}
   Stop-Process -Id $o -Force -ErrorAction SilentlyContinue
 }`],{stdio:'ignore',timeout:20e3,windowsHide:true})}catch{}
   for(let i=0;i<20&&await zajety();i++)await new Promise(r=>setTimeout(r,250));
@@ -215,13 +215,13 @@ async function synchro(){
   if(db['state/ask'])return {error:'Najpierw odpowiedz na pytanie o ostatnią zmianę salda.'};
   const w=synchronizuj(db,h.map(e=>({...e,mie:e.mie||(e.c?kupiec.stacjaPoCenie(e.c,e.kw/e.q,e.typ==='buy'):null)})),Date.now(),live.status==='ok'?live.bal:null,logGry.niepewne()||[]);
   if(w){fs.copyFileSync(F_DB,path.join(DATA,'dziennik-przed-synchronizacja.json'));h.forEach(e=>pamiec.uzyte.add(e.id));zapisz(w.db)}
-  const p=przyjmij(),S=db['state/main'],r=trasaTeraz();
+  const p=przyjmij(),S=db['state/main'],r=trasa(db,S.route);
   return {rev,dopisane:w?.dopisane||0,poprawione:w?.poprawione||0,nieznane:nn,hold:S.hold||0,ladunek:p?.c||null,c:S.hold?r.l[S.step<2?0:1]?.c:null};
 }
 // towar kupiony, gdy panel miał ustawioną inną trasę, też jest ładunkiem na pokładzie
 function przyjmij(){
   if(!kupiec.at)return null;
-  const S=db['state/main'],w=naPoklad(db,(c,st,q)=>kupiec.kupiecDla({c,st,q,moje:kupiec.wlasne(db),cel:S.cel,statek:statekTras()}),Date.now(),()=>nazwij(logGry.handel()));
+  const w=naPoklad(db,(c,st,q)=>kupiec.kupiecDla({c,st,q,moje:kupiec.wlasne(db)}),Date.now(),()=>nazwij(logGry.handel()));
   if(w){zapisz(w.db);console.log(`Ładunek spoza trasy na pokładzie: ${w.q} SCU ${w.c}.`)}
   return w;
 }
@@ -252,14 +252,7 @@ async function ceny(){
   uexLast=Date.now();const zr=await kupiec.odswiez();return {nowe:kupiec.dane?dopisz():0,zr};
 }
 const statekTras=()=>db['state/main']?.statek||RAFT,idTras=()=>statekTras().id||'ARGO_RAFT';
-async function listaTras(q){
-  const at=kupiec.at;let blad=false;
-  await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
-  const b=Math.min(1e10,Math.max(0,+q.get('budzet')||0)),sys=q.get('system');
-  return {at:kupiec.at,zr2:kupiec.zr2,blad,licze:kupiec.mierzy,trasy:kupiec.policz({budzet:b,system:['Stanton','Pyro','Nyx'].includes(sys)?sys:null,auto:q.get('auto')!=='0',zap:db['state/main']?.zap,cel:db['state/main']?.cel,statek:statekTras(),moje:kupiec.wlasne(db),znane:Object.keys(db).filter(k=>k.startsWith('routes/')).map(k=>k.slice(7))})};
-}
-
-// ---------- Handel 2.0: oferty wszystkich zasobów i własna trasa z wieloma przystankami
+// ---------- handel: oferty wszystkich zasobów i własna trasa z wieloma przystankami
 async function swiezeOferty(){
   const at=kupiec.at;let blad=false;await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
   const d=kupiec.dane;if(!d)return {blad,zr:kupiec.zrodla,at:0,T:{},C:{},O:[],tr:[]};
@@ -342,37 +335,13 @@ async function hangar(){
   return {wyn,bez,trans:wsz.length,zas,licze:kupiec.mierzy,kat:await flota.oferta().catch(()=>null)};
 }
 
-// ---------- skoki: po sprzedaży panel sam wybiera najlepszy odcinek ze stacji, na której stoi gracz
-const naStacji=()=>live.status==='ok'&&Date.now()-last<5000&&/stanton/i.test(live.loc?.h?.[0]||'')?kupiec.stacja(live.loc.h.slice(1)):null;
-const trasaTeraz=()=>{const id=db['state/main']?.route;return db['routes/'+id]||{...TRASY[id],id,n:id,ta:TERMINALE[id]?.[0],tb:TERMINALE[id]?.[1]}};
+// ---------- ładunek spoza trasy i powrót na nią po sprzedaży
 const doWydania=S=>Math.max(0,(S.bal||0)-(S.res||0));
-// S.dolot: trasa wybrana z listy najlepszych, na którą gracz leci na pusto; stacje po drodze jej nie zmieniają
-const juz=(S,z)=>{const r=trasaTeraz();if(!kupiec.dozwolony(r.tb,S.cel))return false;return S.dolot&&S.dolot===S.route&&!z.ids.includes(r.ta)?kupiec.dozwolony(r.ta,S.cel):z.ids.includes(S.skokZ)};
-let planuje=false,planOd=0,odNowa=false; // odNowa: po zmianie statku cel wybiera się od początku
-async function plan(){
-  const gotowy=()=>{const S=db['state/main'];return S?.tryb==='skoki'&&!S.hold&&!db['state/ask']&&S.bal===live.bal?S:null};
-  if(planuje||!gotowy()||Date.now()<planOd)return;
-  if(kupiec.at){const z=naStacji();if(!z||juz(db['state/main'],z))return}
-  planuje=true;planOd=Date.now()+1e4;
-  try{
-    await kupiec.swieze().catch(()=>{});
-    const S=gotowy(),z=naStacji();if(!S||!z||juz(S,z))return;
-    const r=trasaTeraz();
-    // cel wybrany ręcznie z tej stacji zostaje
-    if(!odNowa&&z.ids.includes(r.ta)&&r.l.length===1&&S.step===0&&kupiec.dozwolony(r.tb,S.cel)&&(S.dolot===S.route||kupiec.zapasOk(r.ta,r.l[0].ic,S.zap,kupiec.wlasne(db),statekTras()))){zapisz({...db,'state/main':{...S,skokZ:z.ids[0],dolot:null}});return}
-    const w=kupiec.skoki({ids:z.ids,budzet:doWydania(S),moje:kupiec.wlasne(db),cel:S.cel,zap:S.zap,statek:statekTras()})[0];odNowa=false;if(!w)return;
-    const k=kupiec.wybierz(w.id),n=zmienTrase(db,k.trasa,k.ceny,Date.now(),{tryb:'skoki',z:z.ids[0]});if(!n.error)zapisz(n.db);
-  }catch(e){console.error('Skoki:',e.message)}finally{planuje=false}
-}
 setInterval(()=>{if(process.uptime()<8)return; // po starcie najpierw wczytuje się log gry, z niego jest czas załadunku
-  try{if(przyjmij())return}catch(e){console.error('Ładunek:',e.message)}const S=db['state/main'];if(S?.dolot&&(S.hold>0||S.dolot!==S.route)){zapisz({...db,'state/main':{...S,dolot:null}});return}
-  if(S?.wroc&&S.tryb!=='skoki'&&!S.hold&&!db['state/ask']){naPetle(S.wroc);return}plan()},500);
-async function listaSkokow(q){
-  const at=kupiec.at;let blad=false;await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
-  const tu=naStacji(),stacje=kupiec.lista(),id=+q.get('z')||0,w=id&&stacje.find(x=>x.id===id),z=w?{ids:[w.id],n:w.n}:id&&kupiec.nazwa(id)?{ids:[id],n:kupiec.nazwa(id)}:tu;
-  return {at:kupiec.at,zr2:kupiec.zr2,blad,licze:kupiec.mierzy,z,tu,stacje,skoki:kupiec.skoki({ids:z?.ids,budzet:Math.min(1e10,Math.max(0,+q.get('budzet')||0)),moje:kupiec.wlasne(db),max:20,cel:db['state/main']?.cel,zap:db['state/main']?.zap,statek:statekTras()}),
-    naj:kupiec.najlepsze({ids:z?.ids,budzet:Math.min(1e10,Math.max(0,+q.get('budzet')||0)),moje:kupiec.wlasne(db),cel:db['state/main']?.cel,zap:db['state/main']?.zap,statek:statekTras()})};
-}
+  try{if(przyjmij())return}catch(e){console.error('Ładunek:',e.message)}
+  const S=db['state/main'];if(!S?.wroc||S.hold||db['state/ask'])return;
+  const id=db['routes/'+S.wroc]||TRASY[S.wroc]?S.wroc:'stanton',n=zmienTrase(db,{id,...(db['routes/'+id]||{n:id==='pyro'?"Pyro: Ashland – Chawla's Beach":'Stanton: MIC-L1 – HUR-L5'})},{},Date.now());
+  if(!n.error)zapisz(n.db)},500);
 // Statek do liczenia tras: z hangaru, bez ładunku na pokładzie
 async function ustawStatek(id){
   const zle=()=>{const s=db['ships/'+id];return !s||s.own==='no'?'Tego statku nie ma w Twoim hangarze.':db['state/main'].hold>0?'Statek zmienisz po sprzedaży ładunku.':db['state/ask']?'Najpierw odpowiedz na pytanie o ostatnią zmianę salda.':''};
@@ -381,26 +350,8 @@ async function ustawStatek(id){
   if(!d)return {error:'Nie udało się pobrać danych tego statku. Spróbuj za minutę.'};
   if(!(d.scu>0))return {error:'Ten statek nie ma ładowni.'};
   if(zle())return {error:zle()};
-  zapisz({...db,'state/main':{...db['state/main'],statek:{id,n:db['ships/'+id].name,cap:d.scu,box:d.box||16,qs:d.qs||null,pewny:pewny(d.scu)},skokZ:null,dolot:null}});
-  odNowa=true;planOd=0;await plan();return {rev};
+  zapisz({...db,'state/main':{...db['state/main'],statek:{id,n:db['ships/'+id].name,cap:d.scu,box:d.box||16,qs:d.qs||null}}});return {rev};
 }
-function ustawTryb(t){
-  const S=db['state/main'];
-  if(t==='skoki'){
-    if(S.tryb!=='skoki'){zapisz({...db,'state/main':{...S,tryb:'skoki',petla:S.wroc||S.route,wroc:null,skokZ:null}});planOd=0;plan()}
-    return {rev};
-  }
-  if(S.tryb!=='skoki')return {rev};
-  if(S.route===S.petla){zapisz({...db,'state/main':{...S,tryb:null,wroc:null}});return {rev}}
-  // z ładunkiem na pokładzie najpierw kończymy skok, pętla wraca po sprzedaży
-  if(S.hold>0){zapisz({...db,'state/main':{...S,tryb:null,wroc:S.petla||'stanton'}});return {rev}}
-  return naPetle(S.petla);
-}
-function naPetle(p){
-  const id=db['routes/'+p]||TRASY[p]?p:'stanton',n=zmienTrase(db,{id,...(db['routes/'+id]||{n:id==='pyro'?"Pyro: Ashland – Chawla's Beach":'Stanton: MIC-L1 – HUR-L5'})},{},Date.now());
-  if(n.error)return n;zapisz(n.db);return {rev};
-}
-
 // ---------- serwer panelu, dostępny tylko z tego komputera
 // Strona czyta pliki na bieżąco, a serwer tylko przy starcie. Gdy jego kod jest nowszy niż start, panel prosi o ponowne uruchomienie.
 const KOD=()=>Math.max(...fs.readdirSync(DIR).filter(f=>f.endsWith('.mjs')).map(f=>fs.statSync(path.join(DIR,f)).mtimeMs)),kodStart=KOD();
@@ -409,8 +360,6 @@ const HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://media.starcitizen.tools; frame-ancestors 'none'";
 const send=(res,c,b,t='application/json')=>{res.writeHead(c,{'content-type':t+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':CSP});res.end(t==='application/json'?JSON.stringify(b):b)};
 const body=req=>new Promise((ok,no)=>{let s='';req.setEncoding('utf8');req.on('data',d=>{s+=d;if(s.length>2e6){no(Error('za duże'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch(e){no(e)}});req.on('error',no)});
-let ustawienia=null;
-const strPrzenies=en=>`<!doctype html><html lang="${en?'en':'pl'}"><meta charset="utf-8"><title>Astra Hub</title><style>body{margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#070c1c;color:#dfe8ff;font:20px "Segoe UI",sans-serif}</style><p id="p">${en?'Moving your settings to the app…':'Przenoszę ustawienia do aplikacji…'}</p><script>fetch('/api/ustawienia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(Object.entries(localStorage)))}).then(r=>{if(!r.ok)throw 0;document.getElementById('p').textContent='${en?'Your settings are now in the app. You can close this tab.':'Ustawienia są już w aplikacji. Możesz zamknąć tę kartę.'}'}).catch(()=>{document.getElementById('p').textContent='${en?'The settings could not be moved. You can set them again in the app.':'Nie udało się przenieść ustawień. Możesz ustawić je ponownie w aplikacji.'}'})</script></html>`;
 const srv=http.createServer(async(req,res)=>{
   try{
     if(!HOSTS.has(req.headers.host))return send(res,403,{error:'host'});
@@ -418,29 +367,20 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/aktualizuj.js"></script>\n<script src="/prywatnosc.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/ladownia.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/postac.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/samouczek.js','/zegar.js','/aktualizuj.js','/ladownia.js','/prywatnosc.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/narzedzia.js','/samouczek.js','/zegar.js','/aktualizuj.js','/ladownia.js','/prywatnosc.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
-      if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
-        const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
-        const t=fs.readFileSync(path.join(DIR,'narzedzia.js'),'utf8').replace('/*DANE*/',()=>p.slice(a,b));return send(res,200,en?poAngielsku(t,'narzedzia'):t,'text/javascript');
-      }
       if(u==='/saira.woff2'||u==='/saira-ext.woff2'){res.writeHead(200,{'content-type':'font/woff2','cache-control':'max-age=86400','x-content-type-options':'nosniff'});return res.end(Buffer.from(JSON.parse(fs.readFileSync(path.join(DIR,'saira.json'),'utf8'))[u.slice(1,-6)],'base64'))}
       if(u==='/centrum-lokalne/tlo.jpg'){res.writeHead(200,{'content-type':'image/jpeg','cache-control':'max-age=86400','x-content-type-options':'nosniff'});return res.end(fs.readFileSync(path.join(DIR,'tlo.jpg')))}
-      // jednorazowe przeniesienie ustawień z przeglądarki do okna aplikacji (okno.cjs)
-      if(u==='/przenies')return send(res,200,strPrzenies(en),'text/html');
-      if(u==='/api/ustawienia')return send(res,200,ustawienia||{});
       if(u==='/api/ladownia'){const id=String(new URL(req.url,URL0).searchParams.get('id')||'');return /^[\w-]{1,60}$/.test(id)?send(res,200,await ladownia(id)):send(res,400,{error:'dane'})}
       if(u==='/api/statki')return send(res,200,(await flota.katalog()).map(({id,name,concept})=>({id,name,concept})));
       if(u==='/api/statek'){const s=await flota.szczegoly(new URL(req.url,URL0).searchParams.get('id'));return s?send(res,200,s):send(res,404,{error:'Nie ma tego statku w bazach.'})}
-      if(u==='/api/trasy')return send(res,200,await listaTras(new URL(req.url,URL0).searchParams));
       if(u==='/api/zasoby')return send(res,200,await zasoby());
       if(u==='/api/statystyki')return send(res,200,historia(db,kupiec.dane||{}));
       if(u==='/api/zapisane')return send(res,200,await zapisaneTrasy(new URL(req.url,URL0).searchParams));
       if(u==='/api/plan')return send(res,200,await mojPlan(new URL(req.url,URL0).searchParams));
-      if(u==='/api/skoki')return send(res,200,await listaSkokow(new URL(req.url,URL0).searchParams));
       if(u==='/api/frakcje')return send(res,200,await reputacja());
       if(u==='/api/kontrakty'){try{const w=await rep.kontrakty(String(new URL(req.url,URL0).searchParams.get('f')||''));return send(res,w?200:404,w||{error:'brak'})}catch{return send(res,502,{error:'Nie udało się pobrać listy kontraktów. Spróbuj za chwilę.'})}}
       if(u==='/api/hangar')return send(res,200,await hangar());
@@ -449,14 +389,13 @@ const srv=http.createServer(async(req,res)=>{
       if(u==='/api/mapa/uklad'){const w=await mapa.uklad(String(new URL(req.url,URL0).searchParams.get('k')||''));return send(res,w?200:404,w||{error:'brak'})}
       if(u==='/api/db')return send(res,200,{rev,docs:db});
       if(u==='/api/aktualizacja')return send(res,200,akt.szczegoly());
-      if(u==='/api/live')return send(res,200,{akt:akt.stan(),stara:stara(),rev,auto:1,kiosk:kiosk.stan(),cargo:mojeCargo(),stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live.status==='ok'?{...live,lot:logGry.lot()}:live});
+      if(u==='/api/live')return send(res,200,{akt:akt.stan(),stara:stara(),rev,kiosk:kiosk.stan(),cargo:mojeCargo(),stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live.status==='ok'?{...live,lot:logGry.lot()}:live});
       return send(res,404,{error:'brak'});
     }
     // zapis tylko z własnej strony panelu
     const o=req.headers.origin;
     if(req.method!=='POST'||!o||!HOSTS.has(o.replace('http://',''))||!req.headers['content-type']?.startsWith('application/json'))return send(res,403,{error:'odmowa'});
     const b=await body(req);
-    if(u==='/api/ustawienia'){ustawienia={en:czyEn(req.headers.cookie),dane:Object.fromEntries(Object.entries(b).filter(([k,v])=>/^(sc|centrum)-[\w-]{1,40}$/.test(k)&&typeof v==='string'))};return send(res,200,{ok:1})}
     if(u==='/api/db'){
       if(!Array.isArray(b.ops)||!b.ops.every(([p,d])=>/^(state|prices|log|tasks|ships|routes|plany)\/[\w-]{1,60}$/.test(p)&&(d===null||typeof d==='object')))return send(res,400,{error:'dane'});
       if(b.rev!==rev)return send(res,409,{error:'Dane zmieniły się w międzyczasie. Wczytałem nowe, powtórz ostatnią zmianę.'});
@@ -467,31 +406,15 @@ const srv=http.createServer(async(req,res)=>{
       const n=odpowiedz(db,b.q??null);if(!n)return send(res,400,{error:'Ta liczba SCU nie pasuje do ładunku.'});
       zapisz(n);return send(res,200,{rev});
     }
-    if(u==='/api/trasa'){
-      const w=kupiec.wybierz(String(b.id||''));if(!w)return send(res,400,{error:'Tej trasy nie ma już na liście. Odśwież listę.'});
-      const n=zmienTrase(db,w.trasa,w.ceny,Date.now(),b.tryb==='skoki'?{tryb:'skoki',z:naStacji()?.ids[0]??null}:{});if(n.error)return send(res,400,n);
-      if(b.tryb==='skoki')n.db['state/main'].dolot=naStacji()?.ids.includes(w.trasa.ta)?null:w.trasa.id;
-      zapisz(n.db);return send(res,200,{rev});
-    }
-    if(u==='/api/zapas'){
-      if(!ZAPAS.includes(b.zap))return send(res,400,{error:'dane'});
-      zapisz({...db,'state/main':{...db['state/main'],zap:b.zap,skokZ:null,dolot:null}});planOd=0;await plan();return send(res,200,{rev});
-    }
     if(u==='/api/transakcja-statek'){
       const k=String(b.k||''),st=String(b.st||''),e=k.startsWith('log/')&&Object.hasOwn(db,k)?db[k]:null;
       if(e?.k!=='trade'||st!=='?'&&!/^[A-Z]{4}_\w{1,60}$/.test(st))return send(res,400,{error:'dane'});
       zapisz({...db,[k]:{...e,st}});return send(res,200,{ok:true});
     }
     if(u==='/api/statek-tras'){const w=await ustawStatek(String(b.id||''));return send(res,w.error?400:200,w)}
-    if(u==='/api/cel'){
-      if(!CELE.includes(b.cel))return send(res,400,{error:'dane'});
-      // obecny cel zostaje, jeśli pasuje do nowego wyboru albo ładunek już jest na pokładzie
-      zapisz({...db,'state/main':{...db['state/main'],cel:b.cel,skokZ:null}});planOd=0;await plan();return send(res,200,{rev});
-    }
     if(u==='/api/kiosk'){kiosk.odNowa();zapisz({...db,'state/main':{...db['state/main'],kiosk:!!b.wl}});return send(res,200,{rev})}
     if(u==='/api/cargo'){const w=await doTrasy();return send(res,w.error?400:200,w)}
     if(u==='/api/synchro'){const w=await synchro();return send(res,w.error?400:200,w)}
-    if(u==='/api/tryb'){const w=ustawTryb(b.tryb);return send(res,w.error?400:200,w)}
     if(u==='/api/haslo'){
       const p=String(b.haslo??'').trim();
       if(p&&!/^[\x20-\x7e]{1,128}$/.test(p))return send(res,400,{error:'To hasło ma niedozwolone znaki.'});
@@ -510,7 +433,7 @@ const akt=aktualizacje({KAT:path.join(DIR,'..'),DATA,okno:!!process.send,zajete:
 if(process.send)process.once('disconnect',()=>process.exit()); // okno aplikacji zamknięte: serwer kończy się razem z nim
 const otworz=()=>{if(!process.env.CENTRUM_CICHO)exec(`start "" "${URL0}"`)};
 srv.on('error',e=>{
-  if(e.code==='EADDRINUSE'){console.error(`Port ${PORT} zajmuje inny program albo poprzednie okno centrum. Zamknij je i uruchom ponownie.`);process.exit(1)}
+  if(e.code==='EADDRINUSE'){console.error(`Port ${PORT} zajmuje inny program albo wcześniej uruchomiony Astra Hub. Zamknij go i uruchom ponownie.`);process.exit(1)}
   else{console.error(e.message);process.exit(1)}
 });
 srv.listen(PORT,'127.0.0.1',()=>{console.log(`Astra Hub: ${URL0}\nNie zamykaj tego okna podczas gry. Zamknięcie okna wyłącza panel.\nKeep this window open while you play. Closing it stops the panel.`);otworz()});

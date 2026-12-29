@@ -4,7 +4,7 @@
 
 ## Wspierane wersje
 
-Poprawki bezpieczeństwa dostaje tylko [najnowsze wydanie](https://github.com/AstraSoftLabs/AstraHub/releases/latest). Jeśli masz starszą wersję, także z datą w numerze (2026.12.29.1 i wcześniejsze), najpierw zaktualizuj huba i sprawdź, czy problem nadal występuje.
+Poprawki bezpieczeństwa dostaje tylko [najnowsze wydanie](https://github.com/AstraSoftLabs/AstraHub/releases/latest). Jeśli masz starszą wersję, najpierw zaktualizuj huba i sprawdź, czy problem nadal występuje.
 
 ## Jak zgłosić lukę
 

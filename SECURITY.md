@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/AstraSoftLabs/AstraHub/releases/latest) gets security fixes. If you use an older version, including those with a date as the number (2026.12.29.1 and earlier), please update first and check if the problem is still there.
+Only the [latest release](https://github.com/AstraSoftLabs/AstraHub/releases/latest) gets security fixes. If you use an older version, please update first and check if the problem is still there.
 
 ## Reporting a vulnerability
 

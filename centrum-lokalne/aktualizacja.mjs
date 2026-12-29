@@ -7,9 +7,8 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 
 const REPO='AstraSoftLabs/AstraHub',API=process.env.CENTRUM_AKT||'https://api.github.com/repos/'+REPO,STRONA=`https://github.com/${REPO}/releases/latest`;
-const PLIK=/^(centrum-dowodzenia\.html|panel-narzedzi\.html|INSTRUKCJA\.txt|INSTRUCTIONS\.txt|LICENSE\.txt|centrum-lokalne\/[\w-]+(\.[\w-]+)*\.(js|mjs|cjs|json|ps1|jpg|ico))$/,MAX=20e6;
-// do 2026.12.29.1 numerem była data; te wersje są starsze niż 1.0.0
-export const nowsza=(a,b)=>{const cz=w=>{const l=String(w).split('.').map(Number);return l[0]>=2000?[0,...l]:l},x=cz(a),y=cz(b);for(let i=0;i<Math.max(x.length,y.length);i++){const r=(x[i]||0)-(y[i]||0);if(r)return r>0}return false};
+const PLIK=/^(centrum-dowodzenia\.html|INSTRUKCJA\.txt|INSTRUCTIONS\.txt|LICENSE\.txt|centrum-lokalne\/[\w-]+(\.[\w-]+)*\.(js|mjs|cjs|json|ps1|jpg|ico))$/,MAX=20e6;
+export const nowsza=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const r=(x[i]||0)-(y[i]||0);if(r)return r>0}return false};
 // Pliki z paczki ZIP: {ścieżka bez głównego folderu: zawartość}. Nieznane nazwy pomija, uszkodzoną paczkę odrzuca.
 export function rozpakuj(b){
   let e=b.length-22;while(e>=0&&b.readUInt32LE(e)!==0x06054b50)e--;if(e<0)throw Error('zip');
@@ -35,7 +34,7 @@ export function aktualizacje({KAT,DATA,okno,zajete=()=>false,gotowe=()=>{}}){
   const A=path.join(DATA,'aktualizacja'),F=path.join(A,'stan.json'),json=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
   const ta=json(path.join(KAT,'centrum-lokalne','wersja.json')),zap=s=>{fs.mkdirSync(A,{recursive:true});fs.writeFileSync(F+'.tmp',JSON.stringify(s));fs.renameSync(F+'.tmp',F)};
   // stopka ustawień: wersja i jej data; kopia robocza bierze numer z patchnotes, a datę z najnowszego pliku
-  const wyd=()=>{const dz=w=>/^\d{4}\.\d+\.\d+/.test(w||'')?w.split('.').slice(0,3).map((x,i)=>i?x.padStart(2,'0'):x).join('-'):null;if(ta?.w)return {w:ta.w,d:ta.d||dz(ta.w)};
+  const wyd=()=>{if(ta?.w)return {w:ta.w,d:ta.d||null};
     try{const L=path.join(KAT,'centrum-lokalne'),w=/^## (\d+(?:\.\d+)+)\s*$/m.exec(fs.readFileSync(path.join(KAT,'paczka','PATCHNOTES.md'),'utf8'))?.[1]||null,m=new Date(Math.max(...fs.readdirSync(L).filter(f=>/\.(js|mjs|cjs|json)$/.test(f)).map(f=>fs.statSync(path.join(L,f)).mtimeMs)));
       return {w,d:[m.getFullYear(),m.getMonth()+1,m.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),rob:true}}catch{return {w:null,d:null,rob:true}}};
   let st=ta?.w?'':'robocza',nowa=null,opis=null,pliki=null,kiedy=0,trwa=null;

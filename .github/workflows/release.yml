@@ -1,10 +1,9 @@
 # Znacznik v* buduje instalator i ZIP z plików repozytorium i publikuje wydanie.
-# Gałąź „proba-instalatora” albo ręczne uruchomienie tylko buduje i sprawdza instalator, niczego nie publikuje.
+# Ręczne uruchomienie tylko buduje i sprawdza instalator, niczego nie publikuje.
 name: Release
 on:
   push:
     tags: ['v*']
-    branches: ['proba-instalatora']
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,7 +80,7 @@ jobs:
         run: >
           git archive --format=zip --prefix="Astra Hub/"
           -o Astra-Hub.zip HEAD
-          INSTRUKCJA.txt INSTRUCTIONS.txt LICENSE.txt centrum-dowodzenia.html panel-narzedzi.html centrum-lokalne
+          INSTRUKCJA.txt INSTRUCTIONS.txt LICENSE.txt centrum-dowodzenia.html centrum-lokalne
       - name: Opublikuj
         env:
           GH_TOKEN: ${{ github.token }}

@@ -20,7 +20,7 @@ okno = el['wersja'] + '-' + hashlib.sha256(main.replace(b'\r\n', b'\n')).hexdige
 wersja = json.loads((R / K / 'wersja.json').read_text(encoding='utf-8'))
 assert wersja['okno'] == okno, f"wersja.json ma okno {wersja['okno']}, a budowa daje {okno}"
 
-tresc = {n: (R / n).read_bytes() for n in ('centrum-dowodzenia.html', 'panel-narzedzi.html', 'INSTRUKCJA.txt', 'INSTRUCTIONS.txt', 'LICENSE.txt') if (R / n).exists()}
+tresc = {n: (R / n).read_bytes() for n in ('centrum-dowodzenia.html', 'INSTRUKCJA.txt', 'INSTRUCTIONS.txt', 'LICENSE.txt') if (R / n).exists()}
 for p in sorted((R / K).iterdir()):
     assert p.is_file(), f'Niespodziewany folder: {p.name}'  # np. dane/ nigdy nie może wejść do instalatora
     if p.suffix != '.cmd': tresc[K + p.name] = p.read_bytes()  # .cmd jest tylko dla ZIP-a, instalator uruchamia okno aplikacji

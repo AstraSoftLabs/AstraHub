@@ -13,17 +13,15 @@ document.head.append(st);
 
 const nav=document.createElement('nav');nav.className='band zk';nav.id='zk';nav.setAttribute('aria-label','Zakładki');
 nav.innerHTML='<div><svg id="sygnet" viewBox="126 171 545 367" role="img" aria-label="AstraSoft"><path fill="#7fe3ec" d="M132 532L199 411 270 378 186 532ZM204 532L312 335 386 297 258 532ZM276 532L427 253 503 213 330 532Z"/><path fill="#fff4ef" fill-rule="evenodd" d="M348 532L541 177 665 532H591L568 464H442L407 532ZM469 412H551L519 320Z"/></svg><a href="#handel">Handel</a><a href="#statystyki">Statystyki</a><a href="#mapa">Mapa</a><a href="#hangar">Hangar<span id="zn"></span></a><a href="#postac">Postać</a><a href="#narzedzia">Narzędzia</a><span id="rog"><span id="czas" role="timer"></span><span id="jez" role="group" aria-label="Język panelu"><button type="button" data-jezyk="pl" data-dym="Polski">PL</button><button type="button" data-jezyk="en" data-dym="English">EN</button></span><button type="button" id="ust" data-dym="Ustawienia" aria-label="Ustawienia" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 5.0L10.6 2.1L13.4 2.1L13.6 5.0L15.8 5.9L18.0 4.0L20.0 6.0L18.1 8.2L19.0 10.4L21.9 10.6L21.9 13.4L19.0 13.6L18.1 15.8L20.0 18.0L18.0 20.0L15.8 18.1L13.6 19.0L13.4 21.9L10.6 21.9L10.4 19.0L8.2 18.1L6.0 20.0L4.0 18.0L5.9 15.8L5.0 13.6L2.1 13.4L2.1 10.6L5.0 10.4L5.9 8.2L4.0 6.0L6.0 4.0L8.2 5.9ZM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z"/></svg></button></span></div>';
-$('msg').after(nav);
+document.body.prepend(nav);
 for(const b of nav.querySelectorAll('[data-jezyk]'))b.setAttribute('aria-pressed',(b.dataset.jezyk==='en')===!!window.naJezyk);
 // zakładka „Handel” nazywa się w kodzie „zasoby”
 const TABS={handel:'zasoby',statystyki:'statystyki',mapa:'mapa',postac:'postac',hangar:'hangar',narzedzia:'narzedzia'};
-// zakładka spoza GOT jest eksperymentalna i ukryta, dopóki gracz tego nie włączy; bez takich zakładek znika też przełącznik w ustawieniach
-const GOT=['handel',/*pl*/'statystyki','mapa',/*pl*/'hangar','postac','narzedzia'];const EKS='centrum-eksperymenty';let eks=false;try{eks=localStorage.getItem(EKS)==='1'}catch{}
-const tab=()=>{const h=location.hash.slice(1),t=TABS[h]&&(eks||GOT.includes(h))?h:'handel';if(TABS[h]&&t!==h)history.replaceState(null,'','#handel');nav.querySelectorAll('a').forEach(a=>{a.hidden=!eks&&!GOT.includes(a.hash.slice(1))});document.body.dataset.tab=TABS[t];nav.querySelectorAll('a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
+const tab=()=>{const h=location.hash.slice(1),t=TABS[h]?h:'handel';document.body.dataset.tab=TABS[t];nav.querySelectorAll('a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
 addEventListener('hashchange',tab);tab();
 const du=document.createElement('dialog');du.id='ustaw';du.className='szuf p';du.style.setProperty('--w','400px');du.setAttribute('aria-labelledby','ustaw-h');
-du.innerHTML='<div><header><h2 id="ustaw-h">Ustawienia</h2><button type="button" data-zam>Zamknij</button></header><label class="ust"><b>Funkcje eksperymentalne</b><input type="checkbox" role="switch" id="uek" aria-describedby="uekd"><small id="uekd">Nowe zakładki, nad którymi trwają prace. Mogą działać niedokładnie.</small></label><form id="uhf"><b>Hasło telemetrii</b><small id="uhd">Skopiujesz je w grze: Options, Comms, FOIP, VR &amp; Head Tracking, Game Telemetry Passphrase. Zostaje na tym komputerze.</small><label for="uhp">Nowe hasło<input id="uhp" type="password" autocomplete="off" maxlength="128" aria-describedby="uhd"></label><button class="main">Zapisz</button><p id="uhs" role="status"></p></form></div>';
-document.body.append(du);$('uek').checked=eks;if(Object.keys(TABS).every(t=>GOT.includes(t)))$('uek').closest('label').style.display='none';
+du.innerHTML='<div><header><h2 id="ustaw-h">Ustawienia</h2><button type="button" data-zam>Zamknij</button></header><form id="uhf"><b>Hasło telemetrii</b><small id="uhd">Skopiujesz je w grze: Options, Comms, FOIP, VR &amp; Head Tracking, Game Telemetry Passphrase. Zostaje na tym komputerze.</small><label for="uhp">Nowe hasło<input id="uhp" type="password" autocomplete="off" maxlength="128" aria-describedby="uhd"></label><button class="main">Zapisz</button><p id="uhs" role="status"></p></form></div>';
+document.body.append(du);
 // hasło telemetrii: zapis i wynik połączenia; pierwsze połączenie zostaje w sekcji „Połącz panel z grą”
 const UH={ok:'Hasło działa. Panel jest połączony z grą.',haslo:'Hasło nie jest jeszcze zapisane.','zle-haslo':'Hasło nie pasuje. Skopiuj je z gry jeszcze raz.','brak-gry':'Hasło jest zapisane. Panel sprawdzi je, gdy uruchomisz grę.',cisza:'Gra na razie nie wysyła danych.'};
 let uhT=0,uhB='';const uhs=()=>{const t=uhB||(Date.now()<uhT?'Łączę z grą…':UH[C.live?.status]||'Łączę z grą…');if($('uhs').textContent!==t)$('uhs').textContent=t};
@@ -31,7 +29,6 @@ $('ust').addEventListener('click',()=>{uhB='';uhs();du.showModal();const i=setIn
 $('uhf').addEventListener('submit',async e=>{e.preventDefault();const v=$('uhp').value.trim();if(!v)return;const b=e.submitter;if(b)b.disabled=true;
   try{await C.api('/api/haslo',{haslo:v});$('uhp').value='';uhB='';uhT=Date.now()+2500}catch(x){uhB=x.message||'Nie udało się zapisać hasła.'}uhs();if(b)b.disabled=false});
 du.addEventListener('click',e=>{if(e.target===du||'zam' in e.target.dataset)du.close()});
-$('uek').addEventListener('change',e=>{eks=e.target.checked;try{localStorage.setItem(EKS,eks?'1':'0')}catch{}tab()});
 
 C.odswiez=()=>{C.postac?.();C.hangar?.()};addEventListener('hashchange',C.odswiez);C.odswiez();
 });

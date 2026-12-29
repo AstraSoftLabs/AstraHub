@@ -5,8 +5,6 @@ const {fork}=require('node:child_process'),fs=require('node:fs'),path=require('n
 
 const PORT=+process.env.CENTRUM_PORT||8787,URL0=`http://127.0.0.1:${PORT}/`,DANE=process.env.CENTRUM_DANE||path.join(__dirname,'dane'),PROFIL=path.join(DANE,'okno'),F_OKNO=path.join(PROFIL,'okno.json');
 const IKONA=path.join(__dirname,'astra-hub.ico'),ID='AstraSoft.AstraHub'+(PORT===8787?'':'.'+PORT),czekaj=t=>new Promise(r=>setTimeout(r,t));
-// ustawienia z przeglądarki przenosimy raz: gdy panel był już używany, a okno rusza pierwszy raz
-const pierwszy=!fs.existsSync(F_OKNO),przenies=pierwszy&&fs.existsSync(path.join(DANE,'dziennik.json'));
 fs.mkdirSync(PROFIL,{recursive:true});
 app.setPath('userData',PROFIL);app.setPath('sessionData',PROFIL);app.setAppUserModelId(ID);
 app.commandLine.appendSwitch('disk-cache-size',String(60*1024*1024));
@@ -46,22 +44,6 @@ async function uruchom(){
   if(okno)await okno.loadURL(URL0).catch(()=>{});return true;
 }
 async function zatrzymaj(){const p=serwer;serwer=null;if(!p)return;const k=new Promise(r=>p.once('exit',r));if(p.connected)p.disconnect();await Promise.race([k,czekaj(3000).then(()=>p.kill())])}
-
-// Raz otwieramy w przeglądarce stronę, która odda zapisane tam ustawienia panelu (język, dźwięki, filtry).
-async function przeniesUstawienia(){
-  if(!process.env.CENTRUM_UKRYTE)await shell.openExternal(URL0+'przenies');
-  for(let i=0;i<40;i++){
-    const u=await api('api/ustawienia');
-    if(u?.dane){
-      if(u.en)await session.defaultSession.cookies.set({url:URL0,name:'centrum-jezyk',value:'en',path:'/',sameSite:'strict',expirationDate:Date.now()/1000+31536000});
-      await okno.loadURL(URL0);
-      await okno.webContents.executeJavaScript(`for(const [k,v] of Object.entries(${JSON.stringify(u.dane)}))localStorage.setItem(k,v)`);
-      await okno.loadURL(URL0);return true;
-    }
-    await czekaj(300);
-  }
-  return false;
-}
 
 function rozmiar(){
   let z=null;try{z=JSON.parse(fs.readFileSync(F_OKNO,'utf8'))}catch{}
@@ -113,7 +95,6 @@ else{
     session.defaultSession.setPermissionRequestHandler((w,p,cb)=>cb(p==='clipboard-sanitized-write'));
     zrobOkno();ekran(T('Uruchamiam Astra Hub…','Starting Astra Hub…'));
     const p=start();if(!await gotowy(p)){if(!koniec)nieudana();return}
-    if(przenies&&await przeniesUstawienia())return;
     await okno?.loadURL(URL0).catch(()=>{});potwierdz();
   });
   app.on('window-all-closed',()=>app.quit());

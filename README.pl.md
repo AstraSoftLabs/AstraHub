@@ -2,8 +2,6 @@
 
 [English version](README.md)
 
-Dawniej „Centrum dowodzenia Star Citizen”.
-
 Aplikacja dla Windows, która czyta dane z gry Star Citizen (Alpha 5.0 lub nowsza) i pomaga w handlu: proponuje trasy, liczy zysk, pilnuje paliwa kwantowego, odlicza lot i załadunek. Tylko czyta dane, niczego w grze nie klika i nie zmienia.
 
 ## Uruchomienie
@@ -25,8 +23,8 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt). Zmiany w kolejny
 
 | Plik | Do czego służy |
 |---|---|
-| `centrum-dowodzenia.html` | główna strona panelu |
-| `panel-narzedzi.html` | lista narzędzi społeczności, z której korzysta zakładka „Narzędzia” |
+| `centrum-dowodzenia.html` | strona panelu: wspólne style i lista skryptów |
+| `centrum-lokalne/okno.cjs` | okno aplikacji (Electron); uruchamia i zamyka serwer |
 | `centrum-lokalne/serwer.mjs` | lokalny serwer; czyta telemetrię gry z `127.0.0.1:2942` |
 | `centrum-lokalne/dziennik-gry.mjs` | czyta `Game.log` i jego kopie |
 | `centrum-lokalne/automat.mjs` | zamienia zmiany salda i wpisy z logu na zakupy, sprzedaże i zlecenia |
@@ -36,18 +34,18 @@ Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt). Zmiany w kolejny
 | `centrum-lokalne/mapa.mjs` | dane mapy z UEX i ARK Starmap |
 | `centrum-lokalne/plan.mjs` | liczy własną trasę i odhacza jej kroki na podstawie dziennika |
 | `centrum-lokalne/kiosk.mjs`, `kiosk.ps1` | opcjonalny odczyt zapasu z kiosku: zrzut okna gry, rozpoznanie tekstu przez Windows, skasowanie zrzutu; domyślnie wyłączony |
-| `centrum-lokalne/trasy.mjs` | liczy trasy z cen UEX |
+| `centrum-lokalne/trasy.mjs` | ceny, zapasy i odległości z UEX oraz czas i opłata załadunku |
 | `centrum-lokalne/sctt.mjs` | ceny i zapasy z SC Trade Tools |
 | `centrum-lokalne/paliwo.mjs` | paliwo kwantowe |
 | `centrum-lokalne/statki.mjs` | katalog i szczegóły statków |
-| `centrum-lokalne/lokalne.js` | dokłada do strony dane na żywo |
+| `centrum-lokalne/lokalne.js` | rdzeń strony: dane z serwera, stan gry na żywo i sekcja połączenia; ładuje się przed zakładkami |
 | `centrum-lokalne/jezyk.mjs`, `jezyk.js`, `en.json` | wersja angielska: słownik i przełącznik PL/EN; nowy tekst w kodzie wymaga wpisu w `en.json` |
 | `centrum-lokalne/handel.js` | części wspólne zakładek: wysuwane panele, wykresy, sygnał dźwiękowy |
 | `centrum-lokalne/hangar.js` | zakładka „Hangar”: Twoje statki, ich stan, wyniki i zasięg oraz porównanie statków do kupienia |
 | `centrum-lokalne/frakcje.mjs` | reputacja u frakcji: punkty ze zleceń w logu gry, progi rang ze Star Citizen Wiki |
 | `centrum-lokalne/postac.js` | zakładka „Postać”: stan postaci, historia salda, zlecenia, zakupy i reputacja |
 | `centrum-lokalne/zakladki.js` | pasek zakładek i ustawienia |
-| `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” |
+| `centrum-lokalne/narzedzia.js` | zakładka „Narzędzia” i lista narzędzi społeczności |
 | `centrum-lokalne/uklad.mjs`, `ladownia.js` | rozkład skrzyń i rysunek ładowni |
 | `centrum-lokalne/aktualizacja.mjs`, `aktualizuj.js` | aktualizacja po kliknięciu i stopka ustawień |
 | `centrum-lokalne/prywatnosc.js` | polityka prywatności; musi zgadzać się z kodem |
@@ -68,11 +66,11 @@ To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.
 
 ## Nowe wydanie
 
-Wypchnięcie znacznika `v*` (np. `v2026.12.30`) uruchamia `.github/workflows/release.yml`. GitHub buduje instalator i ZIP z plików tego repozytorium, instaluje, uruchamia i odinstalowuje hub na czystym Windows, a potem publikuje oba pliki w Releases z opisem z `PATCHNOTES.md` i `PATCHNOTES.en.md`. Gdy którykolwiek krok się nie uda, wydanie nie powstaje.
+Wypchnięcie znacznika `v*` (np. `v1.0.1`) uruchamia `.github/workflows/release.yml`. GitHub buduje instalator i ZIP z plików tego repozytorium, instaluje, uruchamia i odinstalowuje hub na czystym Windows, a potem publikuje oba pliki w Releases z opisem z `PATCHNOTES.md` i `PATCHNOTES.en.md`. Gdy którykolwiek krok się nie uda, wydanie nie powstaje.
 
 Instalator robi `budowa/zrob-msi.py`. Electrona pobiera z jego oficjalnego wydania i sprawdza sumą z `budowa/electron.json`. Samo budowanie, bez publikowania, można uruchomić ręcznie w zakładce Actions.
 
-Od 1.0.0 wersje mają numery `główna.mniejsza.poprawka`. Wcześniejsze miały w numerze datę i hub traktuje je jako starsze.
+Wersje mają numery `główna.mniejsza.poprawka`.
 
 ## Licencja
 

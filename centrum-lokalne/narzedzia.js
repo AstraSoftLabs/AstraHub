@@ -1,6 +1,105 @@
-// Zakładka „Narzędzia”: katalog narzędzi społeczności w układzie takim jak Handel. Listę (C, T, BAD) serwer wstawia z panel-narzedzi.html, żeby była w jednym miejscu.
+// Zakładka „Narzędzia”: katalog narzędzi społeczności w układzie takim jak Handel. C to kategorie, T narzędzia, BAD to, czego nie używać.
 addEventListener('DOMContentLoaded',()=>{
-/*DANE*/
+const C={
+ cargo:['Transport i handel','#ff7a59'],
+ misje:['Misje i crafting','#9be7ee'],
+ statki:['Statki i uzbrojenie','#f1cfa3'],
+ mapy:['Mapy, czas i Pyro','#f59ab5'],
+ gornik:['Górnictwo i salvage','#d9b3ff'],
+ sprzet:['Przedmioty i wygląd postaci','#ffd1c2'],
+ flota:['Hangar i zakupy za prawdziwe pieniądze','#b9d4ff'],
+ ster:['Sterowanie i nakładki','#ffb38a'],
+ baza:['Wiedza i oficjalne strony','#e8e0dc']
+};
+// s: ok = dane 5.0 potwierdzone, nv = wersji nie znaleziono, old = dane starsze, of = oficjalne, na = wersja danych bez znaczenia
+// k: w = strona, p = program do pobrania, r = rozszerzenie przeglądarki
+const T=[
+['cargodeck','SC CargoDeck','https://sccargodeck.com/en','cargo','ok','Ceny z 22.12.2026','w','Układa trasy hauling i handlu. Pokazuje ładownię statku w 3D i szacowany zysk na godzinę.',''],
+['uex','UEX','https://uexcorp.space/','cargo','ok','Część wpisów z 4.10.3','w','Ceny towarów, trasy handlowe, rafinerie, paliwo oraz ceny kupna i wynajmu statków.',''],
+['sctrade','SC Trade Tools','https://sc-trade.tools/','cargo','nv','Ceny od graczy, co godzinę','w','Szuka najlepszej trasy handlowej i miejsca, gdzie najdrożej sprzedasz ładunek.','Strona ostrzega przed handlem w Levski: hangar może zniszczyć statek z ładunkiem.'],
+['carborn','Route Optimizer','https://carborn.com/','cargo','nv','Zna trasy w Pyro, Stanton i Nyx','w','Ustala najszybszą kolejność odbiorów i dostaw dla kilku zleceń naraz. Ma na liście Rafta.',''],
+['schaulers','Schaulers','https://schaulers.space/app','cargo','ok','Podaje 5.0 na stronie','w','Planer tras i tablica zleceń dla przewoźników, także w grupie.','Opcja Datalink czyta plik Game.log z komputera. Bez niej strona też działa.'],
+['sccargo','sc-cargo.space','https://sc-cargo.space/','cargo','nv','','w','Pokazuje siatkę ładowni i podpowiada, w które pojazdy wejdą dane kontenery.',''],
+['gridopt','Cargo Grid Optimizer','https://sc-cargo-grid-optimizer.alwaysdata.net/','cargo','nv','Strona z 2025','w','Podpowiada, jak ułożyć skrzynie, żeby wypełnić ładownię. Ma na liście Rafta.',''],
+['hermes','Hermes Cargo Planner','https://www.joeface.gg/planner.html','cargo','nv','','w','Układa skrzynie i trasę, ale tylko dla statku RSI Hermes.',''],
+
+['scmdb','SCMDB','https://scmdb.net/','misje','ok','Build 5.0.0','w','Baza misji: stawka, reputacja, wymagana ranga, ilość ładunku i szacowany zarobek na godzinę.','Zarobek na godzinę to szacunek z czasów graczy.'],
+['sccraft','SC Craft Tools','https://sc-craft.tools/','misje','nv','1711 schematów w bazie','w','Schematy craftingu z filtrami. Pokazuje potrzebne surowce i misje, z których je dostaniesz.',''],
+['sccrafter','SC Crafter','https://www.sccrafter.com/','misje','nv','','w','Prosta wyszukiwarka schematów z listą części i misji, które je dają.',''],
+['craftlab','SC Crafting Lab','https://sccraftlab.com/','misje','nv','','w','Schematy, statki, komponenty i misje w jednym miejscu. Pozwala planować crafting.','Przeglądanie bez konta. Zapis wymaga konta.'],
+['forge','Forge','https://seeknd.github.io/Forge/','misje','nv','','w','Kalkulator craftingu: wybierasz przedmioty i dostajesz sumę potrzebnych materiałów.',''],
+['scfinder','SC Finder','https://scblueprintfinder.duckdns.org/','misje','old','Strona podaje 4.10.1','w','Wyszukiwarka schematów oraz wymiany u Wikelo: co oddać i za jaką reputację.',''],
+['verseintel','Verse Intel','https://verse-intel.pages.dev/','misje','nv','Wzmianka o 5.0','w','Przewodnik po misjach Wikelo, craftingu i układzie Pyro, z lokalizatorem przedmiotów.','Opis w wyszukiwarce wskazuje na 4.6, więc sprawdzaj dane w grze.'],
+
+['erkul','Erkul','https://www.erkul.games/','statki','ok','Build 5.0.0','w','Kalkulator uzbrojenia i komponentów. Pokazuje obrażenia, tarcze i wytrzymałość.',''],
+['spviewer','SPViewer','https://www.spviewer.eu/','statki','ok','5.0.0 LIVE','w','Porównuje osiągi statków: prędkość, zużycie paliwa, zasięg i ładowność.',''],
+['fleetyards','FleetYards','https://fleetyards.net/','statki','ok','Build 5.0.0','w','Baza statków ze zdjęciami i danymi, z możliwością prowadzenia listy własnej floty.',''],
+['adi','ADI Ship Maps','https://maps.adi.sc/','statki','nv','','w','Plany pokładów dużych statków, takich jak Idris, Perseus czy Hammerhead.',''],
+['starhead','StarHead','https://www.star-head.de/','statki','nv','','w','Zestaw narzędzi: układanie ładunku w 3D, uzbrojenie statków, mapa i trasy handlowe.',''],
+
+['verseguide','VerseGuide','https://verseguide.com/','mapy','ok','Podaje 5.0.0','w','Przewodnik po miejscach w Stanton, Pyro i Nyx. Wyznacza trasę lotu do celu na planecie.',''],
+['cstone','Cornerstone','https://cstone.space/','mapy','nv','','w','Trasy przez pas asteroid Aaron Halo i opisy powierzchni planet.',''],
+['versetime','VerseTime','https://dydrmr.github.io/VerseTime/','mapy','nv','Ma miejsca w Pyro i Nyx','w','Lokalna godzina oraz czas wschodu i zachodu słońca w miejscu lądowania.',''],
+['exec','Executive Hangar Timer','https://exectimer.com/','mapy','old','4.10.3, synchronizacja 27.11.2026','w','Odlicza, kiedy w Pyro otworzy się Executive Hangar.','Nie był synchronizowany po wejściu 5.0, więc czas może się nie zgadzać.'],
+['czsync','Contested Zone Timer','https://robertsspaceindustries.com/community-hub/post/contested-zone-cloud-sync-timer-and-key-dashboard-T3p1MXx7Yi3CM','mapy','ok','Opis zaktualizowany do 5.0','w','Liczniki Executive Hangar i skarbca Ruin Station oraz mapy stref spornych w Pyro.','Otwiera wpis autora w Community Hub, a z niego przejdziesz do narzędzia.'],
+['longshot','Longshot Timers','https://longshot-web.pages.dev/','mapy','nv','','w','Wspólne liczniki stref spornych dla załogi: Checkmate, Orbituary, Ruin Station.',''],
+['snare','SnarePlan','https://snareplan.dolus.eu/','mapy','nv','','w','Planuje ustawienie pułapki kwantowej na trasie przelotu. Przydaje się też, by poznać ryzykowne trasy.',''],
+
+['scminer','SCMINER','https://scminer.rocks/','gornik','ok','Podaje 5.0','w','Rozpoznaje rudę po sygnaturze skanu, pokazuje, gdzie jej szukać, i liczy zlecenia w rafinerii.',''],
+['bedrock','Bedrock','https://the-forsaken.org/bedrock','gornik','ok','Podaje 5.0','w','Mówi, czy Twój laser rozbije skałę, co w niej jest i gdzie najlepiej sprzedać rudę.',''],
+['motherlode','Motherlode','https://cryon.rocks/','gornik','nv','','w','Następca Regolith: zlecenia, rafineria, ceny rud, salvage i podział zysku w załodze.','Kalkulatory bez konta. Historia sesji wymaga konta.'],
+['rocks','Rocks Syndicate','https://www.rocksyndicate.com/','gornik','old','Strona podaje 4.10','w','Kalkulator rozbijania skał, lokalizacje rud i premie rafinerii.',''],
+['datahub','SC DataHub','https://sc-datahub.com/tools','gornik','old','Strona podaje 4.10.3','w','Kalkulator górniczy, baza rud, metody rafinacji i dane sprzętu.','Korzystaj z wersji w przeglądarce. Przy aplikacji Windows autor zapowiada możliwe ostrzeżenie SmartScreen.'],
+['warchest','Elguapo’s Warchest','https://github.com/Elguapoe/ElguapoesWarchest-Releases/releases/latest','gornik','na','Wydanie z 17.12.2026','p','Program dla górników: dziennik rafinerii, kalkulator skał i dobór wyposażenia.',''],
+['redmonster','Red Monster','https://redmonstergaming.com/mining-cheat-sheets/','gornik','old','Autor opisuje stan z 4.0','w','Ściągi z podstaw górnictwa i salvage w formie tabel.','Dobre do nauki zasad, nie do sprawdzania lokalizacji i cen.'],
+
+['finder','Universal Item Finder','https://finder.cstone.space/','sprzet','nv','Dane od graczy','w','Podpowiada, w którym sklepie kupisz broń, pancerz lub komponent i za ile.','Tu znajdziesz ręczny tractor beam potrzebny do zleceń Red Wind.'],
+['armory','Armory','https://armory.thespacecoder.space/','sprzet','nv','Ceny od graczy','w','Składa zestaw wyposażenia postaci: kombinezon, pancerz i broń.',''],
+['chars','Star Citizen Characters','https://www.star-citizen-characters.com/','sprzet','nv','','w','Biblioteka gotowych postaci od graczy do wczytania w grze.','Wymaga skopiowania pliku do folderu gry.'],
+['prison','Prison Time Calculator','https://quelquun667.github.io/awesome-star-citizen/prison/','sprzet','nv','','w','Liczy, ile rudy trzeba wydobyć, żeby skrócić wyrok w więzieniu Klescher.',''],
+
+['ccu','CCU Game','https://ccugame.app/','flota','na','','w','Szuka najtańszej drogi ulepszeń do wybranego statku.','Dotyczy zakupów za prawdziwe pieniądze.'],
+['hangarlink','Hangar Link','https://hangar.link/','flota','na','','w','Pokazuje Twoją flotę w skali i pozwala ją udostępnić.','Pełne funkcje wymagają danych z Twojego hangaru RSI.'],
+['citizenshub','Citizens’ Hub','https://citizenshub.app/','flota','na','','w','Planowanie ulepszeń, podgląd sklepu, mapa i zarządzanie flotą.','Ma też część handlową za prawdziwe pieniądze.'],
+['scorg','SCOrg.Tools CCU','https://scorg.tools/ccu','flota','na','','w','Tabela aktualnych wartości statków, które można ulepszyć.',''],
+['xplor','HangarXPLOR','https://github.com/dolkensp/HangarXPLOR','flota','na','Zmiany z 5.11.2026','r','Rozszerzenie Chrome, które ułatwia przeglądanie hangaru na stronie RSI.','Działa na stronie, na której jesteś zalogowany do konta RSI.'],
+
+['binds','Subliminal Bindings','https://subliminal.gg/bindings/','ster','old','Strona podaje 4.10.0','w','Gotowe ustawienia joysticków dla popularnych modeli.','Zapłata według uznania.'],
+['boxxy','Boxxy Binder','https://github.com/BoxximusPrime/Boxxy-Binder/releases/latest','ster','na','Wydanie z 19.10.2026','p','Edytuje klawisze, mysz i joystick poza grą, w czytelnym oknie.',''],
+['jdiag','Joystick Diagrams','https://joystick-diagrams.com/','ster','na','Wydanie z 11.08.2026','p','Tworzy ściągę do wydruku z przypisaniem przycisków na Twoim joysticku.',''],
+['gremlin','JoystickGremlinEx','https://github.com/muchimi/JoystickGremlinEx','ster','na','Zmiany z 22.12.2026','p','Zaawansowane mapowanie joysticków, krzywe i makra.','Dla zaawansowanych.'],
+['opentrack','opentrack','https://github.com/opentrack/opentrack/releases','ster','na','','p','Śledzenie ruchu głowy, także do rozglądania się w kokpicie.','Program ogólny, nie tylko do Star Citizen.'],
+['tablet','Tablet Deck','https://nodiecode.github.io/tablet-deck/','ster','na','Zmiany z 26.10.2026','p','Zamienia tablet lub telefon w panel przycisków do statku.','Wymaga programu na Windows.'],
+['citizenpad','CitizenPad','https://citizenpad.com/','ster','na','','p','Panel przycisków na telefon lub tablet, z trasami handlowymi i cenami z UEX.','Start jest darmowy, część funkcji może być płatna.'],
+['stardeck','StarDeck','https://github.com/cig-oss/sc-stardeck-plugin','ster','na','Zmiany z 18.12.2026','p','Wtyczka z konta cig-oss do Elgato Stream Deck: przyciski i wskaźniki z gry.','Wymaga Stream Decka i włączenia telemetrii w grze.'],
+['arkanis','Arkanis Overlay','https://arkanis.cc/overlay/','ster','na','Wydanie z 28.09.2026','p','Nakładka na grę: szukanie przedmiotów, cen i miejsc bez wychodzenia z gry.',''],
+['versekit','VerseKit','https://versekit.xharig.com/','ster','ok','Wydanie z 22.12.2026','p','Nakładka ze schematami, craftingiem, rafineriami i trasami. Otwarty kod.','Mały projekt, jeszcze mało znany.'],
+['wingman','Wingman AI','https://www.wingman-ai.com/','ster','na','','p','Sterowanie głosem: mówisz polecenie, a program naciska klawisze.','Program sam naciska klawisze w grze. Przed użyciem sprawdź zasady gry.'],
+['starstrings','StarStrings','https://github.com/MrKraken/StarStrings','ster','ok','Wydanie z 19.12.2026','p','Dopisuje w grze przydatne informacje do nazw misji i komponentów.','Podmienia plik tekstów gry i wymaga aktualizacji po każdym patchu.'],
+['smart','Smart Citizen','https://github.com/Osiris-DevWorks/smart-citizen/releases/latest','ster','na','Wydanie z 21.12.2026','p','Podobne do StarStrings, ale z własnym oknem i wyborem, co dopisać.','Podmienia plik tekstów gry. Nie używaj razem ze StarStrings.'],
+
+['wiki','Star Citizen Wiki','https://starcitizen.tools/','baza','nv','Ma stronę o 5.0.0','w','Największa encyklopedia gry: statki, miejsca, mechaniki i lista zmian w patchach.','Część wpisów pochodzi z 4.10.3.'],
+['wikiapi','Wiki API','https://api.star-citizen.wiki/','baza','nv','Wymienia 5.0 i 4.10.3','w','Dane z plików gry: misje, przedmioty i statki, z wyborem wersji.',''],
+['status','RSI Status','https://status.robertsspaceindustries.com/','baza','of','','w','Czy serwery i logowanie działają. Sprawdź tu najpierw, gdy gra się nie łączy.',''],
+['patch','Patch Notes','https://robertsspaceindustries.com/patch-notes','baza','of','','w','Oficjalna lista zmian w każdym patchu.',''],
+['council','Issue Council','https://issue-council.robertsspaceindustries.com/','baza','of','','w','Zgłaszanie błędów i sprawdzanie, czy inni mają ten sam problem.',''],
+['starmap','ARK Starmap','https://robertsspaceindustries.com/starmap','baza','of','','w','Oficjalna mapa galaktyki w 3D.','Bardziej do poznania świata niż do planowania lotu.'],
+['matrix','Ship Matrix','https://robertsspaceindustries.com/ship-matrix','baza','of','','w','Oficjalne dane statków producenta gry.','Aktualizowana wolniej niż SPViewer.'],
+['roadmap','Roadmap','https://robertsspaceindustries.com/roadmap/progress-tracker','baza','of','','w','Nad czym pracują twórcy gry.',''],
+['spectrum','Spectrum','https://robertsspaceindustries.com/spectrum','baza','of','','w','Oficjalne forum i czat graczy oraz organizacji.',''],
+['reddit','r/starcitizen','https://www.reddit.com/r/starcitizen/','baza','na','Nie sprawdzano automatycznie','w','Największe forum graczy na Reddicie: nowości, porady i zgłoszenia problemów.','']
+].map(a=>({id:a[0],n:a[1],u:a[2],c:a[3],s:a[4],v:a[5],k:a[6],d:a[7],w:a[8]}));
+const BAD=[
+['Imperial News Network','Domena imperialnews.network prowadzi teraz na stronę hazardową. Nie wchodź.'],
+['Star Binder','Domena starbinder.space przekierowuje na obcy, zaparkowany adres. Użyj Boxxy Binder.'],
+['Regolith','Zakończył działalność. Zamiast niego: SCMINER, Bedrock albo Motherlode.'],
+['Hardpoint.io','Strona działa, ale pokazuje dane z wersji 3.20. Użyj Erkul.'],
+['SCunpacked','Strona działa, ale pokazuje dane z wersji 3.17.4. Użyj SCMDB lub SPViewer.'],
+['Subliminal Loadouts','Gotowe uzbrojenie jest dopiero zapowiadane. Działa tylko część z joystickami.'],
+['sc-hauling.tools','Nie odpowiadała w kilku próbach. Może wrócić. Użyj CargoDeck lub Route Optimizer.'],
+['Starship42, HorizonOS, VerseNavigator','Strony nie odpowiadały podczas sprawdzania.'],
+['Star Compendium, SCTool, MyRSI','Nie udało się ich sprawdzić, bo blokują automatyczny odczyt. Mogą działać normalnie.']
+];
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');if(!$('han'))return;
 const V={ok:'Dane 5.0',nv:'Wersja niepodana',old:'Dane starsze niż 5.0',of:'Oficjalne',na:'Nie zależy od patcha'},R={w:'Strona w przeglądarce',p:'Program do pobrania',r:'Rozszerzenie przeglądarki'};
 const st=document.createElement('style');st.textContent=`

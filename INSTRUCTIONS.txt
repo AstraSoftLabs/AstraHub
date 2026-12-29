@@ -15,9 +15,7 @@ INSTALLATION
 2. Windows may show a blue "Windows protected your PC" window, because the
    installer is not signed. If you got the file from a source you trust,
    click "More info", then "Run anyway".
-3. The app then opens in its own window. If you used an older version in your
-   browser, a tab opens there for a moment to move your settings to the app.
-   You can close it afterwards.
+3. The app then opens in its own window.
 4. The app starts in Polish. Click EN in the top right corner for English.
 
 STARTING THE APP
