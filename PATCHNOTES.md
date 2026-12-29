@@ -6,20 +6,58 @@ Pliki do pobrania są w [wydaniach](https://github.com/AstraSoftLabs/AstraHub/re
 
 ## 1.0.0
 
-Pierwsza pełna wersja Astra Hub. Projekt ma nowy adres: [AstraSoftLabs/AstraHub](https://github.com/AstraSoftLabs/AstraHub). Od tej wersji hub sam szuka tam aktualizacji.
+Pierwsza pełna wersja Astra Hub: darmowej aplikacji dla Windows, która czyta dane ze Star Citizen i pomaga w handlu. Tylko czyta. Niczego w grze nie klika i nie zmienia.
 
-**Nowości**
-- **Rysunek ładowni.** Okno cargo pokazuje rozkład skrzyń w Twoim statku. Każdy towar ma swój kolor.
-- **Polityka prywatności.** Na dole ustawień przeczytasz, co hub czyta, jak działa odczyt kiosku i z czym hub łączy się w internecie. AstraSoft nie dostaje od Ciebie żadnych danych.
-- **Stopka w ustawieniach:** wersja, data produkcji i link do GitHuba.
-- **Wyłączanie liczby przy dzwonku.** Powiadomienia nadal trafiają na listę.
-- **Instrukcja po angielsku** w pliku INSTRUCTIONS.txt.
+**Handel**
+- **Lista towarów** ze średnimi cenami, różnicą cen i stacjami, które kupują i sprzedają każdy towar. Możesz filtrować stacje, placówki i miasta, a „Tu jestem” ustawia Twoje obecne miejsce.
+- **Szczegóły cen:** wykres cen z różnicą od średniej, zapasem, popytem i Twoimi transakcjami.
+- **Układanie trasy.** Zakupy i sprzedaże dodajesz przyciskami „+ Kup” i „+ Sprzedaj”. Trasa może mieć wiele towarów i przystanków, a ich kolejność zmienisz, przeciągając je myszką.
+- **Automatyczny postęp.** Zakupy i sprzedaże w grze same odhaczają kroki, a przystanek, na którym jesteś, ma oznaczenie „Jesteś tutaj”.
+- **Pętla trasy.** Po skończonym kursie następny zaczyna się sam i widać zysk z poprzednich.
+- **Zapisane trasy** z nazwami, potencjalnym zyskiem i średnim czasem.
+- **Twoje ceny się liczą.** Twoje transakcje z ostatnich 7 dni poprawiają zgłoszenia graczy i są zaznaczone na żółto.
+- **Czytanie kiosku,** domyślnie wyłączone. Gdy otworzysz kiosk z towarami, hub odczyta zapasy ze zrzutu ekranu na Twoim komputerze i od razu ten zrzut usunie.
 
-**Zmiany**
-- Czcionka jest częścią aplikacji, więc hub nie łączy się już z Google.
-- Kod ma otwartą licencję MIT.
-- Instalator powstaje na GitHubie z publicznego kodu. Przed wydaniem jest instalowany i uruchamiany na czystym Windows.
-- Wersje mają teraz numery 1.0.0, 1.0.1 i tak dalej, zamiast daty.
+**Lot i ładunek**
+- **Liczniki** skoku kwantowego i załadunku, widoczne w każdej zakładce.
+- **Paliwo w górnym pasku:** wodór i paliwo kwantowe, z alarmem, gdy nie wystarczy na następny skok.
+- **Okno cargo** z rysunkiem, jak skrzynie mieszczą się w Twoim statku. „Sync cargo” dodaje do trasy towar, który masz już na pokładzie.
+
+**Statystyki**
+- Zysk, marża, średnie ceny, stacje i transakcje dla każdego towaru.
+
+**Mapa**
+- Układy gwiezdne z tunelami skokowymi, planetami, stacjami i placówkami, z wyszukiwarką i szczegółami każdego miejsca.
+- Twoja trasa z numerami przystanków i Twój statek w drodze podczas skoku.
+
+**Hangar**
+- Twoje statki: stan, zasięg na obecnym paliwie i wyniki w handlu.
+- **Porównaj i kup:** porównaj statki ze swoim, zobacz, gdzie kupić lub wynająć je w grze, i ustaw jeden jako cel.
+
+**Postać**
+- Stan postaci, historia salda, zakupy i kontrakty.
+- Reputacja u frakcji, liczona z kontraktów w dzienniku gry, i lista możliwych kontraktów.
+
+**Narzędzia**
+- Katalog stron i programów społeczności. Ulubione możesz przypiąć, a przestarzałe mają ostrzeżenie.
+
+**Powiadomienia i ustawienia**
+- Pięć dźwięków, na przykład koniec lotu lub załadunku. Każdy możesz wyłączyć.
+- Lista ostatnich zdarzeń pod dzwonkiem. Liczbę obok niego też możesz wyłączyć.
+- Samouczki krok po kroku w zakładkach Handel, Statystyki, Mapa i Hangar.
+- Język polski i angielski, które przełączysz w dowolnej chwili.
+
+**Dane i aktualizacje**
+- Dane na żywo pochodzą z oficjalnej telemetrii Star Citizen. Transakcje zrobione przy wyłączonym hubie są dopisywane z dziennika gry.
+- Ceny pochodzą z UEX i SC Trade Tools, a dane statków ze Star Citizen Wiki.
+- Hub informuje o nowych wersjach i instaluje je dopiero po kliknięciu.
+- Saldo, dziennik i hasło zostają na Twoim komputerze. Polityka prywatności jest na dole ustawień.
+- Kod jest otwarty na licencji MIT, a instalator buduje z niego GitHub.
+
+**Warto wiedzieć**
+- Potrzebujesz Windows 10 lub 11 i Star Citizen Alpha 5.0 lub nowszej.
+- Ceny i zapasy zgłaszają gracze, więc mogą być nieaktualne. Czasy załadunku i zysk na godzinę są szacunkowe.
+- Instalator nie jest jeszcze podpisany, więc Windows może pokazać ostrzeżenie. Wybierz „Więcej informacji”, a potem „Uruchom mimo to”.
 
 ## 2026.12.29
 

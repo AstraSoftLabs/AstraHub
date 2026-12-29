@@ -87,11 +87,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo 'Pobierz **Astra-Hub.msi** i kliknij go dwa razy. Nic więcej nie trzeba instalować.'
+            echo '**Installation:** download **Astra-Hub.msi** and double-click it. You do not need to install anything else. The ZIP file is for people who have Node.js 22 or newer. You need Windows 10 or 11 and Star Citizen Alpha 5.0 or newer. Details are in INSTRUCTIONS.txt.'
             echo
-            echo 'Plik ZIP jest dla osób, które mają Node.js 22 lub nowszy. Potrzebne: Windows 10 lub 11, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
-            echo
-            echo '**English:** download **Astra-Hub.msi** and double-click it. The ZIP file is for people who have Node.js 22 or newer. You need Windows 10 or 11 and Star Citizen Alpha 5.0 or newer. Details are in INSTRUCTIONS.txt.'
+            echo '**Instalacja:** pobierz **Astra-Hub.msi** i kliknij go dwa razy. Nic więcej nie trzeba instalować. Plik ZIP jest dla osób, które mają Node.js 22 lub nowszy. Potrzebne: Windows 10 lub 11, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
           } > opis.md
           node .github/opis.mjs "$GITHUB_REF_NAME" opis.md > opis-wydania.md
           gh release create "$GITHUB_REF_NAME" Astra-Hub.msi Astra-Hub.zip --verify-tag --latest --title "Astra Hub ${GITHUB_REF_NAME#v}" --notes-file opis-wydania.md

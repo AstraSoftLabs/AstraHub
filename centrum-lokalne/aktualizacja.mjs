@@ -24,8 +24,12 @@ export function rozpakuj(b){
   }
   return w;
 }
-// opis wydania: polska część, a w <details> angielska; pod linią --- jest instrukcja instalacji
-export function opisy(s){const c=String(s||'').replace(/\r/g,'').split('\n---\n')[0],i=c.indexOf('<details>');return {pl:(i<0?c:c.slice(0,i)).trim(),en:i<0?'':c.slice(c.indexOf('</summary>',i)+10).split('</details>')[0].trim()}}
+// opis wydania: angielska część, a w <details> polska; pod linią --- jest instrukcja instalacji
+export function opisy(s){
+  const c=String(s||'').replace(/\r/g,'').split('\n---\n')[0],i=c.indexOf('<details>');if(i<0)return {pl:'',en:c.trim()};
+  const a=c.slice(0,i).trim(),b=c.slice(c.indexOf('</summary>',i)+10).split('</details>')[0].trim();
+  return {en:a,pl:b};
+}
 
 export function aktualizacje({KAT,DATA,okno,zajete=()=>false,gotowe=()=>{}}){
   const A=path.join(DATA,'aktualizacja'),F=path.join(A,'stan.json'),json=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
