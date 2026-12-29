@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Centrum dowodzenia
+title Astra Hub
 set "WEZEL=node"
 if exist "%~dp0node.exe" set "WEZEL=%~dp0node.exe"
 if not "%WEZEL%"=="node" goto start
@@ -13,5 +13,5 @@ exit /b 1
 :start
 "%WEZEL%" "%~dp0serwer.mjs"
 if not errorlevel 1 exit /b
-if not "%WEZEL%"=="node" start "Centrum dowodzenia" cmd /c "echo Panel się nie uruchomił. Powód jest w zminimalizowanym oknie „Centrum dowodzenia” na pasku zadań.&pause"
+if not "%WEZEL%"=="node" start "Astra Hub" cmd /c "echo Panel się nie uruchomił. Powód jest w zminimalizowanym oknie „Astra Hub” na pasku zadań.&pause"
 pause

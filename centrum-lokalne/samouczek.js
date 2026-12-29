@@ -5,17 +5,17 @@ addEventListener('DOMContentLoaded',()=>{
 const C=window.centrumLokal,H=C?.H,$=i=>document.getElementById(i);if(!H||!$('ust'))return;
 const KROKI={zasoby:[
 ['Jak działa Handel','Po lewej wybierasz zasób, pośrodku stacje, a po prawej układasz z nich trasę. Czego jeszcze nie masz, pokażę na przykładzie. Samouczek niczego nie zmienia, a wrócisz do niego przyciskiem „?” w prawym górnym rogu.',['#zko']],
-['Stan gry','Miejsce, saldo i paliwo przychodzą same z gry, gdy jest uruchomiona. Ceny pochodzą od graczy (UEX i SC Trade Tools) i odświeżają się co godzinę. „Odśwież ceny” pobiera je od razu.',['#zst']],
+['Stan gry','Miejsce, saldo i paliwo przychodzą same z gry, gdy jest uruchomiona. Ceny pochodzą od graczy (UEX i SC Trade Tools) i odświeżają się co godzinę. „Odśwież ceny” pobiera je od razu, a liczba obok mówi, ile źródeł odpowiedziało.',['#zst']],
 ['1. Zawęź listę','Wybierz układ i rodzaje miejsc, do których chcesz latać. „Tu jestem” pokazuje tylko to, co kupisz na stacji, na której stoisz, a „Wyczyść” wraca do wszystkich stacji.',['#zl .zfi']],
 ['2. Wybierz zasób','Spread to różnica między średnią ceną sprzedaży i kupna. „Za ładunek” to zysk z najlepszej pary stacji dla Twojego statku, więc od tej kolumny najlepiej zacząć. Kliknij nagłówek, żeby posortować, a wiersz, żeby zobaczyć szczegóły.',['#zl .zsc']],
 ['Czy to się opłaca','Tu widać średnie ceny i spread wybranego zasobu. Kolorem żółtym panel zawsze oznacza Twoje własne transakcje i odczyty. „Dodaj najlepszą parę” od razu wstawia do trasy zakup i sprzedaż.',['#zd']],
 ['3. Wybierz stacje','Przy każdej stacji jest cena, zapas i wiek zgłoszenia. Im starsze zgłoszenie, tym mniej pewne. „+ Kup” dodaje do trasy zakup, a w tabeli niżej „+ Sprzedaj” dodaje sprzedaż. Możesz łączyć wiele zasobów i przystanków.',['#zdt .zdz','#zd']],
 ['Statek i budżet','Od nich zależy, ile towaru zmieści się na trasie i na ile Cię stać. Budżet bierze się z salda w grze. Inny statek dodasz w zakładce Hangar.',['#zt .zkn']],
-['4. Ułóż trasę','Tu pojawiają się przystanki. Strzałki zmieniają ich kolejność, a puste pole ilości oznacza tyle, ile się da. „Co tu kupić?” pokazuje na liście po lewej towary z tej stacji.',['#ztr .zpr','#ztr']],
-['Sprawdź wynik','Zysk uwzględnia ceny, zapasy i opłatę za załadunek, ale nie paliwo. Czas i zysk na godzinę to szacunki. Jeśli czegoś brakuje, na przykład miejsca sprzedaży, pod kwotami pojawi się ostrzeżenie.',['#zts','#ztr']],
-['5. Ruszaj','Gdy trasa jest gotowa, kliknij „Zacznij trasę”. Od tej chwili zakupy i sprzedaże w grze same odhaczają kroki. Masz już towar na statku? „Sync cargo” dodaje go do trasy jako kupiony. „Zapisz” zachowuje trasę na później.',['#ztg']],
-['Czas załadunku','Po zakupie i sprzedaży panel odlicza tutaj czas załadunku albo rozładunku. Licznik widać na każdej zakładce. Sygnał na koniec odliczania włączysz w ustawieniach pod zębatką.',['#czas:not(:empty)','#rog']],
-['Zapisane trasy','Ten panel przechowuje Twoje trasy razem z zyskiem przy obecnych cenach i średnim czasem. „Wczytaj” wstawia trasę z powrotem.',['.uch[data-szuf=ztras]','#ztg [data-szuf=ztras]']],
+['4. Ułóż trasę','Tu pojawiają się przystanki. Strzałki zmieniają ich kolejność, a puste pole przy zakupie oznacza całe wolne miejsce w ładowni. „Co tu kupić?” pokazuje na liście po lewej towary z tej stacji.',['#ztr .zpr','#ztr']],
+['Sprawdź wynik','Zysk zakłada pełną ładownię i uwzględnia ceny oraz opłatę za załadunek, ale nie paliwo. Czas i zysk na godzinę to szacunki. Jeśli czegoś brakuje, na przykład miejsca sprzedaży, pod kwotami pojawi się ostrzeżenie.',['#zts','#ztr']],
+['5. Ruszaj','Gdy trasa jest gotowa, kliknij „Zacznij trasę”. Od tej chwili zakupy i sprzedaże w grze same odhaczają kroki. Masz już towar na statku? „Sync cargo” dodaje go do trasy jako kupiony. „Zapisz” zachowuje trasę na później, z nazwą albo bez.',['#ztg']],
+['Czas załadunku','Po zakupie panel odlicza tutaj czas załadunku. Licznik widać na każdej zakładce. Sygnał na koniec odliczania włączysz w ustawieniach pod zębatką.',['#czas:not(:empty)','#rog']],
+['Zapisane trasy','Ten panel przechowuje Twoje trasy razem z zyskiem przy obecnych cenach i średnim czasem. „Wczytaj” wstawia trasę z powrotem, a po zmianach „Zapisz” pozwoli ją nadpisać.',['.uch[data-szuf=ztras]','#ztg [data-szuf=ztras]']],
 ['Dokładniejsze zapasy','Zapasy od graczy bywają stare. Po włączeniu odczytu kiosku panel robi zrzut okna gry, gdy otworzysz w niej kiosk z towarami, odczytuje z niego zapas i od razu kasuje zrzut. Nic nie jest wysyłane. To już wszystko, powodzenia na trasie!',['#zki']]
 ],
 statystyki:[
@@ -27,7 +27,7 @@ statystyki:[
 ['Ceny w czasie','Jedna linia to ceny, po których kupujesz, a druga te, po których sprzedajesz. Im większy odstęp między nimi, tym więcej zarabiasz na SCU. Najedź na punkt, żeby zobaczyć stację, ilość i datę.',['#sde .wyk section:first-child']],
 ['Zysk z każdej sprzedaży','Jeden słupek to jedna sprzedaż. Porównaj ilości, zanim ocenisz słupek: niski może oznaczać mały ładunek, a nie złą cenę.',['#sde .wyk section:last-child']],
 ['Najlepsze stacje','To średnie ceny z Twoich transakcji na każdej stacji. „Najtaniej” i „najdrożej” podpowiadają, gdzie następnym razem kupić i sprzedać. Zakładka Handel też korzysta z tych danych i zaznacza je na żółto.',['#sde .smi']],
-['Lista transakcji','Od najnowszej, z ceną, opłatą i zyskiem. Czegoś brakuje? W zakładce Handel otwórz „Szczegóły gry” i kliknij „Synchronizuj transakcje”. To już wszystko!',['#shi']]
+['Lista transakcji','Od najnowszej, z ceną, opłatą i zyskiem. Czegoś brakuje? Kliknij „Synchronizuj z grą”, a panel porówna listę z logiem gry. To już wszystko!',['#shi']]
 ],
 mapa:[
 ['Jak działa Mapa','Tu są wszystkie układy, planety, stacje i tunele między nimi. Mapa otwiera się na układzie, w którym jesteś, a gdy panel tego nie wie, na Stanton. Po samouczku wróci do obecnego widoku.',['#map>div']],
@@ -56,10 +56,10 @@ const st=document.createElement('style');st.textContent=`
 #pom{display:grid;place-items:center;width:40px;min-height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;color:var(--dim);font-size:20px;font-weight:700;line-height:1}#pom:hover{color:var(--ink);background:var(--up)}#pom[hidden]{display:none}
 #sam{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden}#sam::backdrop{background:none}
 #sar{position:fixed;border:2px solid var(--coral);border-radius:12px;box-shadow:0 0 0 200vmax #04081ac4;pointer-events:none;box-sizing:border-box;transition:all .25s}
-#sak{position:fixed;box-sizing:border-box;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#18244a,#0c1430);color:var(--ink);box-shadow:0 12px 40px #000a}
+#sak{position:fixed;box-sizing:border-box;width:min(430px,calc((100vw - 24px)/var(--pw)));max-height:calc((100dvh - 24px)/var(--pw));overflow-y:auto;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#18244a,#0c1430);color:var(--ink);box-shadow:0 12px 40px #000a}
 #sak header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}#sak h2{margin:0;font-size:23px;line-height:1.2}#sak header span{font-size:14px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}#sak p{margin:10px 0 16px;font-size:17px;line-height:1.45;max-width:none}#sak footer{display:flex;gap:8px}#sak footer button{min-height:42px;border-width:1px;font-size:16px;padding:4px 16px}#sak footer [data-s=x]{margin-right:auto;border-color:#0000;color:var(--dim);padding-left:0}#sak [hidden]{display:none}
 @media(prefers-reduced-motion:reduce){#sar{transition:none}}`;document.head.append(st);
-const p=document.createElement('button');p.type='button';p.id='pom';p.textContent='?';p.title='Samouczek tej zakładki';p.setAttribute('aria-label','Samouczek tej zakładki');p.setAttribute('aria-haspopup','dialog');$('ust').before(p);
+const p=document.createElement('button');p.type='button';p.id='pom';p.textContent='?';p.dataset.dym='Samouczek tej zakładki';p.setAttribute('aria-label','Samouczek tej zakładki');p.setAttribute('aria-haspopup','dialog');$('pow').before(p);
 const d=document.createElement('dialog');d.id='sam';d.setAttribute('aria-labelledby','sat');d.setAttribute('aria-describedby','sax');
 d.innerHTML='<div id="sar"></div><div id="sak"><header><h2 id="sat"></h2><span id="san"></span></header><p id="sax" aria-live="polite"></p><footer><button type="button" data-s="x"></button><button type="button" data-s="w">Wstecz</button><button type="button" class="main" data-s="d"></button></footer></div>';document.body.append(d);
 const KL='centrum-samouczek';let byly={};try{byly=JSON.parse(localStorage.getItem(KL)||'{}')||{}}catch{}
@@ -74,13 +74,13 @@ function ramka(e){
   return {l:Math.max(4,l-6),t:Math.max(4,pas(e)+2,t-6),r:Math.min(innerWidth-4,r+6),b:Math.min(innerHeight-4,b+6)};
 }
 function ustaw(){
-  if(!d.open)return;const e=cel(),k=$('sak'),R=$('sar'),W=innerWidth,Y=innerHeight,w=k.offsetWidth,h=k.offsetHeight,m=14,ogr=(x,a,b)=>Math.max(a,Math.min(b,x));
+  if(!d.open)return;const e=cel(),k=$('sak'),R=$('sar'),W=innerWidth,Y=innerHeight,{width:w,height:h}=k.getBoundingClientRect(),pw=parseFloat(getComputedStyle(k).zoom)||1,m=14,ogr=(x,a,b)=>Math.max(a,Math.min(b,x));
   let x=(W-w)/2,y=(Y-h)/2;
   if(e){const q=ramka(e);Object.assign(R.style,{left:q.l+'px',top:q.t+'px',width:Math.max(0,q.r-q.l)+'px',height:Math.max(0,q.b-q.t)+'px'});
     const sx=ogr((q.l+q.r-w)/2,12,W-w-12),sy=ogr(q.t,12,Y-h-12);
     if(q.r+m+w<=W-8){x=q.r+m;y=sy}else if(q.l-m-w>=8){x=q.l-m-w;y=sy}else if(q.b+m+h<=Y-8){x=sx;y=q.b+m}else if(q.t-m-h>=8){x=sx;y=q.t-m-h}else{x=sx;y=Y-h-12}
   }else Object.assign(R.style,{left:'50%',top:'50%',width:0,height:0});
-  k.style.left=x+'px';k.style.top=y+'px';
+  k.style.left=x/pw+'px';k.style.top=y/pw+'px';
 }
 function pokaz(){
   const [t,x]=L[i],o=i===L.length-1;$('sat').textContent=t;$('sax').textContent=x;$('san').textContent=`${i+1} / ${L.length}`;

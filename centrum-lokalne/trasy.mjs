@@ -7,6 +7,8 @@ import {sctt} from './sctt.mjs';
 // Źródło tabel: Hauling Loop Finder (citizen-starter-guide.com), dane 5.0.205. Opłaty zgodne z dwoma prawdziwymi zakupami gracza.
 export const CZAS={1:2,2:3,4:5,8:8,16:12,24:15,32:18}, OPLATA={1:30,2:55,4:100,8:190,16:360,24:495,32:680};
 const suma=(skrzynie,t)=>skrzynie.reduce((a,[r,n])=>a+n*(t[r]??0),0);
+// Gra podaje czas rozładunku, ale (stan z 29.12.2026) nie blokuje on wyciągnięcia statku. Dopóki tak jest, rozładunek nie ma licznika i nie wchodzi do czasu tras. true przywraca.
+export const ROZLADUNEK=false;
 export const czasLad=s=>120+suma(s,CZAS)+.024*s.reduce((a,[r,n])=>a+r*n,0);
 export const oplataLad=s=>150+suma(s,OPLATA);
 // Podział ładunku na możliwie największe skrzynie
@@ -67,7 +69,12 @@ export function trasy(dir){
     d.zr2={...drugie.naloz(d),blad:b2,at:drugie.at};
     fs.writeFileSync(F+'.tmp',JSON.stringify(d));fs.renameSync(F+'.tmp',F);
   }
-  const swieze=(ms=36e5)=>d&&Date.now()-d.at<ms?Promise.resolve():(trwa??=pobierz().finally(()=>{trwa=null}));
+  let uexOk=true;
+  const swieze=(ms=36e5)=>d&&Date.now()-d.at<ms?Promise.resolve():(trwa??=pobierz().then(()=>{uexOk=true},e=>{uexOk=false;throw e}).finally(()=>{trwa=null}));
+  // stan każdego źródła po ostatnim pobraniu; panel pokazuje z tego „2/2”, więc nowe źródło wystarczy dopisać tutaj
+  const zrodla=()=>[{n:'UEX',ok:uexOk&&!!d,at:d?.at||0},{n:'SC Trade Tools',ok:!!d?.zr2&&!d.zr2.blad,at:drugie.at}];
+  // odświeżenie na życzenie: gdy UEX nie odpowiada, drugie źródło i tak się odświeża
+  async function odswiez(){try{await swieze(0)}catch{await zSctt().catch(()=>{if(d)d.zr2={...d.zr2,blad:true}})}return zrodla()}
   // samo SC Trade Tools, bez czekania na UEX: nowsze zgłoszenia trafiają na zapisane oferty
   async function zSctt(){
     if(trwa)await trwa.catch(()=>{});if(!d)await swieze();
@@ -123,7 +130,7 @@ export function trasy(dir){
       for(let i=0;i<4;i++){q-=q%mn;if(q<=0)break;sk=skrzynie(q,k.r,max);op=au?oplataLad(sk):0;if(q*k.k+op<=B)break;q-=Math.max(mn,Math.ceil((q*k.k+op-B)/k.k))}
       if(q<=0)continue;
       // rozładunek jest bez opłaty: trzy sprzedaże gracza z 23.12.2026 dały pełną kwotę
-      const z=q*(s.s-k.k)-op;if(z>0&&(!w||z>w.zysk))w={ic:k.c,c:d.C[k.c].n,q,box:mn,bmax:Math.max(...k.r),buy:k.k,sell:s.s,stock:k.z,stockAt:k.zAt,stockZr:k.z2||null,demZr:s.zr||null,dem:wolne(s),mag:s.m,poj:s.p||null,demAt:s.dAt,zysk:z,op,sk:sk[0],buyAt:k.at,sellAt:s.at,mk:!!k.moja,ms:!!s.moja,lad:au?czasLad(sk):null,roz:bu?czasLad(sk):null};
+      const z=q*(s.s-k.k)-op;if(z>0&&(!w||z>w.zysk))w={ic:k.c,c:d.C[k.c].n,q,box:mn,bmax:Math.max(...k.r),buy:k.k,sell:s.s,stock:k.z,stockAt:k.zAt,stockZr:k.z2||null,demZr:s.zr||null,dem:wolne(s),mag:s.m,poj:s.p||null,demAt:s.dAt,zysk:z,op,sk:sk[0],buyAt:k.at,sellAt:s.at,mk:!!k.moja,ms:!!s.moja,lad:au?czasLad(sk):null,roz:bu?ROZLADUNEK?czasLad(sk):0:null};
     }return w}
   function policz({budzet,system='Stanton',auto=true,statek=RAFT,wiek=7,znane=[],moje={},zap,cel='stacje'}){
     if(!d)return [];
@@ -224,6 +231,6 @@ export function trasy(dir){
     }
     return nowe||popyt?{next,nowe}:null;
   }
-  return {get dane(){return d},dyst:(a,b)=>odl[klucz(a,b)]??null,get wzor(){return odl[klucz(54,48)]},zmierz:ids=>zmierz(ids.filter(i=>!odl['t'+i])),zmierzone:id=>!!odl['t'+id],swieze,zSctt,kupiecDla,policz,zapasOk:(t,c,zap,moje={},statek=RAFT)=>{const p=d?.P.find(p=>p.t===t&&p.c===c);return !p||zapas(p,moje)>=prog(zap,statek)},stacjaPoCenie:(c,cena,kup)=>{ // jedyna stacja, która ma ten towar w tej cenie
+  return {get dane(){return d},dyst:(a,b)=>odl[klucz(a,b)]??null,get wzor(){return odl[klucz(54,48)]},zmierz:ids=>zmierz(ids.filter(i=>!odl['t'+i])),zmierzone:id=>!!odl['t'+id],swieze,odswiez,get zrodla(){return zrodla()},kupiecDla,policz,zapasOk:(t,c,zap,moje={},statek=RAFT)=>{const p=d?.P.find(p=>p.t===t&&p.c===c);return !p||zapas(p,moje)>=prog(zap,statek)},stacjaPoCenie:(c,cena,kup)=>{ // jedyna stacja, która ma ten towar w tej cenie
     const w=d?[...new Set(d.P.filter(p=>nrm(d.C[p.c].n)===nrm(c)&&(kup?p.k:p.s)&&Math.abs((kup?p.k:p.s)/cena-1)<.002).map(p=>d.T[p.t].n))]:[];return w.length===1?w[0]:null},dozwolony:(id,cel='stacje')=>!d||!d.T[id]||pasuje(d.T[id],cel),nazwa:id=>d?.T[id]?.n,skoki,najlepsze,stacja,lista,wlasne,wybierz,uzupelnij,get zr2(){return d?.zr2||null},get at(){return d?.at||0},get mierzy(){return mierzy}};
 }

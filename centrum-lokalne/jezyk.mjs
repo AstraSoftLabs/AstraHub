@@ -25,7 +25,7 @@ export function napisy(k){
   kod(false);return w;
 }
 // Fragmenty między znacznikami i cudzysłowami, bez spacji na brzegach. Wartości, klasy i identyfikatory zostają.
-const czesci=(t,f)=>t.replace(/[^<>"]+/g,(s,i)=>{if(t[i-1]==='"'&&/\b(?:value|class|id|for|name|data-[\w-]+)="$/.test(t.slice(Math.max(0,i-40),i)))return s;if(/^ [a-z] $/.test(s))return f(s);const m=s.match(/^(\s*)([^]*?)(\s*)$/);return m[2]?m[1]+f(m[2])+m[3]:s});
+const czesci=(t,f)=>t.replace(/[^<>"]+/g,(s,i)=>{if(t[i-1]==='"'&&/\b(?:value|class|id|for|name|data-(?!dym=)[\w-]+)="$/.test(t.slice(Math.max(0,i-40),i)))return s;if(/^ [a-z] $/.test(s))return f(s);const m=s.match(/^(\s*)([^]*?)(\s*)$/);return m[2]?m[1]+f(m[2])+m[3]:s});
 // Napis porównywany w kodzie albo wskazujący element to klucz, nie tekst
 const klucz=/(?:[=!]==?\s*|\$\(|\bset\(|\bcase\s+|startsWith\(|includes\()$/;
 export function tlumaczKod(k,f){let o='',p=0;for(const [a,b] of napisy(k)){if(k[a-1]!=='`'&&klucz.test(k.slice(Math.max(0,a-14),a-1)))continue;o+=k.slice(p,a)+czesci(k.slice(a,b),f);p=b}return o+k.slice(p)}

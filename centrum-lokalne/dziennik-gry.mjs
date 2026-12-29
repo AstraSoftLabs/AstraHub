@@ -7,9 +7,9 @@ import path from 'node:path';
 const KLASA=/\b((?:AEGS|ANVL|ARGO|BANU|CNOU|CRUS|DRAK|ESPR|GAMA|GLSN|GREY|GRIN|KRIG|MISC|MRAI|ORIG|RSI|TMBL|VNCL|XIAN|XNAA)_\w+?)_(\d{9,})\b/g;
 const wersja=t=>t.match(/Branch: *sc-alpha-(\d+\.\d+)/)?.[1]??null;
 
-export function nowyOdczyt(){return {liczba:null,loty:[],klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
+export function nowyOdczyt(){return {liczba:null,loty:[],lot:null,cele:new Map(),skokiZn:[],klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
 // Wywoływane na początku każdego pliku: jeden plik to jedno uruchomienie gry.
-export function nowyPlik(o){o.czas+=o.do-o.od;o.od=o.do=0;o.dolaczyl=0;o.mie=null;o.sesje++}
+export function nowyPlik(o){o.lot=null;o.czas+=o.do-o.od;o.od=o.do=0;o.dolaczyl=0;o.mie=null;o.sesje++}
 const pole=(l,k)=>l.match(new RegExp('\\b'+k+'\\[([^\\]]*)\\]'))?.[1];
 const ZDARZENIA=[[/^Crime Committed: *(.+?):? *$/,'Przestępstwo'],[/^Fined (\d+) UEC/,'Grzywna'],[/^Vehicle Impounded: *(.+?):? *$/,'Zajęty pojazd'],[/^Received Blueprint: *(.+?):? *$/,'Nowy plan'],[/^Incapacitated/,'Powalenie']];
 function powiadomienie(o,t,x,mid){
@@ -43,12 +43,25 @@ function ruch(o,t,l){
 }
 const PLANETY=['HUR','CRU','ARC','MIC'];
 const PORT=/^(Armor_\w+|backpack|wep_\w+|utility_attach_\d|medPen_attach_\d|oxyPen_attach_\d)$/;
+// Telemetria w skoku często nie podaje celu. Log podaje start, numer celu i szacowane paliwo (proporcjonalne do odległości).
+// Numer dostaje nazwę, gdy następny skok zaczyna się tam, gdzie skończył się poprzedni. Bez wpisu o dolocie nazwa jest mniej pewna.
+function skok(o,t,l){
+  let m;const p=o.lot;
+  if((m=l.match(/\| ([A-Z]{3,4}_\w+?)_\d{9,}\[.*Projected Start Location is (.+?) for route to destination (\d+)/))){
+    if(p&&p.od!==m[2]&&(p.kon||!o.cele.has(p.id))){o.cele.set(p.id,m[2]);if(p.kon&&p.est)o.skokiZn.push({cls:p.cls,od:p.od,do:m[2],est:p.est})}
+    o.lot={t,cls:m[1],od:m[2],id:m[3],est:null,kon:false};
+  }else if(p&&(m=l.match(/calculated route to (\d+) fuel estimate ([\d.]+)/))&&m[1]===p.id)p.est=+m[2];
+  else if(p&&l.includes('has arrived at final destination'))p.kon=true;
+}
+// obecny skok: skąd, dokąd (gdy znany), paliwo i do 20 wcześniejszych lotów tym statkiem jako miarka odległości
+export const lotZLogu=o=>{const p=o.lot;return !p||p.kon||Date.now()-p.t>36e5?null:{t:p.t,od:p.od,cel:o.cele.get(p.id)||null,est:p.est,w:o.skokiZn.filter(x=>x.cls===p.cls).slice(-20).map(x=>[x.od,x.do,x.est])}};
 export function czytajLinie(o,l){
   const t=l[0]==='<'?Date.parse(l.slice(1,25))||0:0;let m;
   if(!t)return;
   if(!o.od)o.od=t;o.do=Math.max(o.do,t);
   // skoki kwantowe: który statek i kiedy ruszał (cel wybrany) albo doleciał; z tego wynika, czym gracz woził ładunek
   if((m=l.match(/<(Player Selected Quantum Target - Local|Quantum Drive Arrived - Arrived at Final Destination)>.*?\| ([A-Z]{4}_\w+?)_\d{9,}\[/)))o.loty.push({t,cls:m[2],od:m[1][0]==='P'});
+  if(l.includes('[QuantumTravel]'))skok(o,t,l);
   if(l.includes('<SHUDEvent_OnNotification>')){
     // część powiadomień jest łamana na kilka linii, dlatego zamykający cudzysłów jest opcjonalny
     if((m=l.match(/Added notification "(.*?)(?:" \[\d+\]|\s*$)/)))powiadomienie(o,t,m[1].trim(),l.match(/MissionId: \[([0-9a-f-]{36})\]/)?.[1]?.replace(/^0{8}-.*/,''));
@@ -61,11 +74,13 @@ export function czytajLinie(o,l){
   // skrzynie na wybranym statku: zapytanie o statek, po jednej linii na towar (bez nazwy), na końcu numer tego samego statku
   if(l.includes('Sending VehicleCargoDataRequest')){o.skrz={poj:pole(l,'vehicleEntityId'),q:[]};return}
   if(l.includes('AddPlayerCommodityItem>')){let s=0;for(const [,b,n] of l.matchAll(/boxSize\[([\d.]+)\] \| unitAmount\[([\d.]+)\]/g))s+=b*n;if(s&&o.skrz)o.skrz.q.push(s);return}
-  if(l.includes('Selecting location with item(s)')){if(o.skrz?.poj&&pole(l,'LocationId')===o.skrz.poj)o.cargo={t,q:o.skrz.q,n:++o.poRuchu};o.skrz=null;return}
+  if(l.includes('Selecting location with item(s)')){if(o.skrz?.poj&&pole(l,'LocationId')===o.skrz.poj)o.cargo={t,q:o.skrz.q,n:++o.poRuchu,poj:o.skrz.poj};o.skrz=null;return}
   if(l.includes('Sending SShopCommodity'))o.poRuchu=0; // pierwsza lista po transakcji bywa jeszcze stara
   if(l.includes('Sending SShop'))return ruch(o,t,l);
-  if((l.includes('CommodityTransactionResponse> Commodity Transaction Response Error')||l.includes('ShopFlowResponse'))&&(m=pole(l,'result'))&&!/^(Success|WaitingForPendingResult)$/.test(m)){
-    const tow=l.includes('CommodityTransaction'),e=o.ruchy.findLast(e=>t-e.t<2e4&&!e.blad&&(tow?e.typ==='buy'||e.typ==='sell':e.typ==='item'||e.typ==='rent'));if(e)e.blad=m;return;
+  if((l.includes('CommodityTransactionResponse> Commodity Transaction Response Error')||l.includes('ShopFlowResponse'))&&(m=pole(l,'result'))&&m!=='Success'){
+    const tow=l.includes('CommodityTransaction'),cz=m==='WaitingForPendingResult';if(cz&&!tow)return;
+    // kiosk nie przyjął kliknięcia, bo czekał na poprzednie: zakup liczy się dopiero, gdy potwierdzi go zmiana salda
+    const typ=pole(l,'type'),e=o.ruchy.findLast(e=>t-e.t<2e4&&!e.blad&&(tow?e.typ===(typ==='Buying'?'buy':typ==='Selling'?'sell':e.typ==='buy'?'buy':'sell'):e.typ==='item'||e.typ==='rent'));if(e)e[cz?'czeka':'blad']=m;return;
   }
   if((m=l.match(/missionId \[([0-9a-f-]{36})\], generator name \[(\w+)\](?:, contract \[[^\]]*\], contractDefinitionId\[([0-9a-f-]{36})\])?/))){const z=misja(o,m[1],t);z.firma=m[2];if(m[3])z.d=m[3];return}
   if((m=l.match(/<MissionEnded>.*mission_id ([0-9a-f-]{36}) - mission_state MISSION_STATE_(\w+)/))||(m=l.match(/<EndMission>.*MissionId\[([0-9a-f-]{36})\].*CompletionType\[(\w+)\]/))){
@@ -102,7 +117,8 @@ const FIRMY={RedWind:'Red Wind',LingFamilyHauling:'Ling Family Hauling',Covalex:
 const firma=g=>{const k=(g||'').split('_')[0];return FIRMY[k]||k.replace(/([a-z])([A-Z])/g,'$1 $2')};
 
 // Wszystkie udane zakupy i sprzedaże towarów, od najstarszych
-export const handlowe=o=>o.ruchy.filter(e=>!e.blad&&(e.typ==='buy'||e.typ==='sell')).sort((a,b)=>a.t-b.t);
+export const niepewne=o=>o.ruchy.filter(e=>(e.blad||e.czeka)&&(e.typ==='buy'||e.typ==='sell'));
+export const handlowe=o=>o.ruchy.filter(e=>!e.blad&&!e.czeka&&(e.typ==='buy'||e.typ==='sell')).sort((a,b)=>a.t-b.t);
 // Ruchy pieniędzy i ukończone zlecenia do porównania ze zmianą salda.
 export const zakonczone=o=>[...o.misje.values()].filter(z=>(z.st==='ok'||z.st==='zle')&&(z.d||z.x)).map(z=>({d:z.d||'',x:z.x,st:z.st,kon:z.kon||z.t}));
 export const ruchy=(o,rozpoznaj)=>o.ruchy.slice(-60).filter(e=>!e.blad).map(e=>e.typ==='job'?{id:e.id,t:e.t,typ:'job',x:e.z.x,firma:firma(e.z.firma)}:e.n?{...e,x:rzecz(e.n,rozpoznaj),sklep:nazwaSklepu(e.sklep)}:e);
@@ -118,7 +134,7 @@ export function wynik(o,rozpoznaj){
   const mi=[...o.misje.values()].filter(z=>z.x).sort((a,b)=>b.t-a.t).map(z=>({t:z.t,kon:z.kon||null,x:z.x,firma:firma(z.firma),cele:z.cele,
     st:z.st||(o.dolaczyl&&z.wid>=o.dolaczyl?'trwa':'brak')}));
   const ile={};for(const z of mi)if(z.st==='ok')ile[z.firma||'Inne']=(ile[z.firma||'Inne']||0)+1;
-  const zak=o.ruchy.filter(e=>!e.blad&&['buy','sell','item','rent'].includes(e.typ)).sort((a,b)=>b.t-a.t);
+  const zak=o.ruchy.filter(e=>!e.blad&&!e.czeka&&['buy','sell','item','rent'].includes(e.typ)).sort((a,b)=>b.t-a.t);
   return {misje:mi.slice(0,20),ukonczone:ile,
     rzeczy:zak.filter(e=>e.typ==='item'||e.typ==='rent').slice(0,40).map(e=>({t:e.t,typ:e.typ,kw:Math.round(e.kw),q:e.q??e.ile,sklep:nazwaSklepu(e.sklep),x:e.n?rzecz(e.n,rozpoznaj):''})),
     najem:Math.round(zak.filter(e=>e.typ==='rent').reduce((a,e)=>a+e.kw,0)),
@@ -140,7 +156,7 @@ export function folderGry(){
 }
 
 export function dziennikGry(rozpoznaj){
-  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,loty:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null,zakonczone:()=>[]};
+  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,loty:()=>null,lot:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null,niepewne:()=>null,zakonczone:()=>[]};
   const G=path.join(dir,'Game.log');let o=nowyOdczyt(),poz=0,reszta=Buffer.alloc(0),wer=null,gotowe=false,calosc=false,ost=null,zmiana=true;
   async function kopie(){
     const d=path.join(dir,'logbackups');let f=[],pliki=[];try{f=await fs.promises.readdir(d)}catch{}
@@ -172,5 +188,5 @@ export function dziennikGry(rozpoznaj){
   }
   (async()=>{for(;;){await dalej();await new Promise(r=>setTimeout(r,1000))}})();
   let kiedy=0;
-  return {cargo:()=>gotowe?o.cargo:null,kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,zakonczone:()=>calosc?zakonczone(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
+  return {cargo:()=>{if(!gotowe||!o.cargo)return null;const cls=o.klasy.get(o.cargo.poj);return {...o.cargo,st:cls&&rozpoznaj({cls,name:''})?.id||null}},kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,lot:()=>gotowe?lotZLogu(o):null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,niepewne:()=>gotowe?niepewne(o):null,zakonczone:()=>calosc?zakonczone(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
 }

@@ -4,6 +4,35 @@
 
 Pliki do pobrania są w [wydaniach](https://github.com/boo314/StarCitizenCommandCenter/releases). Instalator nowszej wersji uruchamia się tak samo jak pierwszy.
 
+## 2026.12.29
+
+Panel nazywa się teraz **Astra Hub** i działa jako osobna aplikacja, a nie w przeglądarce. Tę wersję trzeba zainstalować ręcznie. O następnych hub powie sam.
+
+**Nowości**
+- **Własne okno i ikona.** Aplikacja uruchamia się ikoną „Astra Hub”, a zamknięcie okna wyłącza cały panel. Dane z poprzedniej wersji zostają, a ustawienia przeniosą się przy pierwszym uruchomieniu.
+- **Aktualizacje po kliknięciu.** Hub sprawdza nowe wersje przy starcie i co 6 godzin, pokazuje listę zmian i instaluje je, gdy to potwierdzisz. Jeśli nowa wersja nie ruszy, wróci poprzednia.
+- **Pętla na trasie.** Po skończonym kursie następny zaczyna się sam. Widać numer kursu i zarobek z poprzednich.
+- **Cargo i paliwo na górnym pasku.** Zajętość ładowni osobno dla każdego statku oraz paliwo wodorowe i kwantowe, z ostrzeżeniem, gdy nie starczy go na skok.
+- **Panel powiadomień i nowe dźwięki.** Osobny dźwięk na koniec lotu, koniec załadunku i kolejne etapy czytania kiosku. Każdy wyłączysz w ustawieniach.
+- **Statek na mapie w czasie skoku,** z odliczaniem do celu.
+- **Nazwy zapisanych tras.** Wczytaną trasę możesz też nadpisać.
+- **Przeciąganie przystanków** myszką, także w trakcie trasy.
+
+**Zmiany**
+- Trasa startuje z pustą ładownią, a puste pole przy zakupie oznacza całe wolne miejsce. Zapas i popyt są tylko informacją.
+- Rozładunek nie ma już licznika i nie wchodzi do czasu tras, bo w grze nie blokuje teraz statku.
+- Ceny graczy są pomarańczowe, a Twoje żółte. Przy Twoich danych widać, ile mają dni.
+- Przystanek, na którym jesteś, ma napis „Tu jesteś”, a zrobione kroki „Kupione” lub „Sprzedane”.
+- „Odśwież ceny” pokazuje, ile źródeł odpowiedziało. Duży panel gry w Handlu pojawia się tylko wtedy, gdy jest potrzebny.
+- Postać pokazuje pod „Handel” zysk ze sprzedaży i wartość niesprzedanego towaru.
+- Panel jest większy o 5%, a wszystkie dymki wyglądają tak samo.
+
+**Poprawki**
+- Zakup odrzucony przez kiosk nie trafia już do cargo.
+- „Sync cargo” uzupełnia zakup przy właściwym przystanku, zamiast dodawać go na początku trasy.
+- Odczyt kiosku nie zmienia już daty zgłoszenia innych graczy.
+- Powiadomienie o końcu lotu podaje dokładne miejsce.
+
 ## 2026.12.28.3
 
 Przebudowane zakładki Postać i Narzędzia. Obie są teraz widoczne dla każdego.

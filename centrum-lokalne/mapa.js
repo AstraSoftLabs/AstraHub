@@ -41,9 +41,9 @@ sek.innerHTML=`<div><canvas id="mkv" tabindex="0" role="application" aria-label=
 <div class="mpu" id="msz"><input id="msq" type="search" autocomplete="off" placeholder="Szukaj układu, planety, stacji…" aria-label="Szukaj na mapie"><ul id="mwy"></ul></div>
 <div class="mpu" id="mna" role="group" aria-label="Widok mapy"></div>
 <div class="mpu" id="mle"></div>
-<div class="mpu" id="mzo"><button type="button" id="mzp" title="Przybliż" aria-label="Przybliż">+</button><button type="button" id="mzm" title="Oddal" aria-label="Oddal">−</button><button type="button" id="mzc" title="Pokaż całość">Całość</button><button type="button" id="mzt" title="Przejdź do miejsca, w którym jesteś" style="font-size:15px">Gdzie jestem</button><button type="button" id="mtb" title="Pokaż trasę z zakładki Handel" style="font-size:15px">Trasa</button><button type="button" id="mzr" title="Przywróć domyślny kąt patrzenia" style="font-size:15px" hidden>Resetuj obrót</button></div>
+<div class="mpu" id="mzo"><button type="button" id="mzp" data-dym="Przybliż" aria-label="Przybliż">+</button><button type="button" id="mzm" data-dym="Oddal" aria-label="Oddal">−</button><button type="button" id="mzc" data-dym="Pokaż całość">Całość</button><button type="button" id="mzt" data-dym="Przejdź do miejsca, w którym jesteś" style="font-size:15px">Gdzie jestem</button><button type="button" id="mtb" data-dym="Pokaż trasę z zakładki Handel" style="font-size:15px">Trasa</button><button type="button" id="mzr" data-dym="Przywróć domyślny kąt patrzenia" style="font-size:15px" hidden>Resetuj obrót</button></div>
 <div class="mpu" id="mst" role="status">Wczytuję mapę…</div>
-<aside class="mpu zam" id="mpa" aria-label="Szczegóły miejsca"><div id="mpg"><nav id="mok" aria-label="Ścieżka"></nav><button type="button" id="mza" title="Zamknij" aria-label="Zamknij szczegóły">×</button></div><div id="mtr"></div></aside></div>`;
+<aside class="mpu zam" id="mpa" aria-label="Szczegóły miejsca"><div id="mpg"><nav id="mok" aria-label="Ścieżka"></nav><button type="button" id="mza" data-dym="Zamknij" aria-label="Zamknij szczegóły">×</button></div><div id="mtr"></div></aside></div>`;
 ($('hst')||$('zas')||$('live')).after(sek);
 const kv=$('mkv'),g=kv.getContext('2d',{alpha:false}),aktywna=()=>document.body.dataset.tab==='mapa';
 
@@ -63,7 +63,7 @@ async function wczytaj(){
     const zywe=new Set(Object.values(U).flatMap(u=>u.L.filter(o=>o.t==='br'&&o.dz).map(o=>[u.k,o.do].sort().join())));for(const t of j.T)t.gra=zywe.has([t.a,t.b].sort().join());
     D=j;$('mst').hidden=true;blad=0;
     calosc(false);menu();legenda();doGracza(false);
-  }catch(e){blad=Date.now();$('mst').innerHTML=(e.message===/*pl*/'brak'?'Uruchom panel ponownie skrótem z pulpitu.':'Nie udało się pobrać mapy. Sprawdź połączenie z internetem.')+'<br><button type="button" id="mpw">Spróbuj ponownie</button>';$('mpw').addEventListener('click',()=>{blad=0;wczytaj()})}
+  }catch(e){blad=Date.now();$('mst').innerHTML=(e.message===/*pl*/'brak'?'Uruchom ponownie Astra Hub.':'Nie udało się pobrać mapy. Sprawdź połączenie z internetem.')+'<br><button type="button" id="mpw">Spróbuj ponownie</button>';$('mpw').addEventListener('click',()=>{blad=0;wczytaj()})}
   trwa=false;
 }
 async function dajUklad(k){
@@ -89,7 +89,7 @@ function lec(c,ms=650,po){
     const w=Math.abs(lz)<.01?e:(1-Math.exp(-lz*e))/(1-Math.exp(-lz));K.x=a.x+(c.x-a.x)*w;K.y=a.y+(c.y-a.y)*w;K.kat=a.kat+(c.kat-a.kat)*e;K.poch=a.poch+(c.poch-a.poch)*e;rysuj(true);if(p<1)ANIM.t=requestAnimationFrame(kr);else po?.()};
   ANIM.t=requestAnimationFrame(kr);
 }
-const wolna=()=>SZ>760&&panel()?SZ-440:SZ;
+const wolna=()=>SZ>760&&panel()?SZ-462:SZ;
 function calosc(anim=true){
   if(!D)return;const l=W?W.L.map(poz).filter(Boolean):D.S.map(s=>[s.x,s.y]);let c={x:0,y:0,z:1};
   if(W){
@@ -161,9 +161,49 @@ function tlo(){
 // ---------- rysowanie
 let lista=[],wyb=null,nad=null,klatka=0; // lista: to, co widać i można kliknąć
 const ID=o=>o.k&&!o.sys?'S:'+o.k:o.sys+':'+o.id;
-const jestem=()=>{const l=C.live,h=l?.status==='ok'&&l.loc?.h;if(!h?.length||!D)return null;const n=x=>norm(x).replace(/[^a-z0-9]/g,''),k=Object.keys(U).find(k=>D.S.find(s=>s.k===k)?.gra&&n(h[0]).startsWith(n(k)));if(!k)return null;
-  for(const x of h.slice(1).reverse()){const y=n(x);if(y.length<3)continue;const l=U[k].L.filter(o=>o.t!=='gw'&&(n(o.n)===y||o.s&&n(o.s)===y||(n(o.n).length>5&&(y.startsWith(n(o.n))||n(o.n).startsWith(y)&&y.length>5))));if(l.length)return l.sort((a,b)=>(n(b.n)===y)-(n(a.n)===y))[0]}
-  return U[k].L[0]};
+const nz=x=>norm(x).replace(/[^a-z0-9]/g,''),ukladZ=x=>Object.keys(U).find(k=>D.S.find(s=>s.k===k)?.gra&&nz(x).startsWith(nz(k)));
+const znajdzM=(k,x)=>{const y=nz(x);if(y.length<3)return null;const l=U[k].L.filter(o=>o.t!=='gw'&&(nz(o.n)===y||o.s&&nz(o.s)===y||(nz(o.n).length>5&&(y.startsWith(nz(o.n))||nz(o.n).startsWith(y)&&y.length>5))));return l.sort((a,b)=>(nz(b.n)===y)-(nz(a.n)===y))[0]||null};
+const zLoc=h=>{if(!h?.length||!D)return null;const k=ukladZ(h[0]);if(!k)return null;for(const x of h.slice(1).reverse()){const o=znajdzM(k,x);if(o)return o}return U[k].L[0]};
+const jestem=()=>{const l=C.live;return zLoc(l?.status==='ok'&&l.loc?.h)};
+// W przestrzeni gra podaje sam układ, bez miejsca. Pamiętam więc ostatnie miejsce i obecny skok: skąd (h), dokąd (B), ile zostało (d) i ile było najwięcej (max).
+let LT={};try{const x=JSON.parse(localStorage.getItem('centrum-lot')||'{}');if(Date.now()-x.t<36e5)LT=x}catch{}
+function sledz(){
+  const l=C.live,h=l?.status==='ok'&&l.loc?.h,q=l?.qt,lg=l?.lot;if(!h?.length)return;
+  if(q?.state===4){
+    if(!LT.s||LT.s.kon||lg&&LT.s.lot&&lg.t!==LT.s.lot.t)LT.s={h:LT.h||null,B:q.dest||(lg?null:LT.cel)||null,max:0,emax:0,pel:Date.now()-LT.t<1e4};
+    const s=LT.s;if(lg){if(!s.lot&&!s.tel)s.B=null;s.lot=lg}if(q.dest){s.B=q.dest;s.tel=1}if(q.dist>0){s.d=q.dist;s.max=Math.max(s.max,q.dist)}if(q.eta>0){s.e=q.eta;s.emax=Math.max(s.emax,q.eta)}
+  }else{
+    if(q?.dest)LT.cel=q.dest;if(LT.s)LT.s.kon=1;
+    if(!/^(stanton|pyro|nyx)( system)?$/i.test(h.at(-1))){LT.h=h;LT.s=null}
+  }
+  LT.t=Date.now();try{localStorage.setItem('centrum-lot',JSON.stringify(LT))}catch{}
+}
+const naMapie=(k,o)=>{let q=o;while(q&&q.x==null)q=U[k].ix.get(q.p)||q.wok;return q},odl=(k,a,b)=>{const x=naMapie(k,a),y=naMapie(k,b);return x&&y?Math.hypot(x.x-y.x,x.y-y.y):0};
+// długość skoku w Gm z paliwa podanego w logu; ile paliwa idzie na 1 Gm, mówią wcześniejsze loty tym samym statkiem
+function dlugosc(k,l){
+  if(!l?.est)return 0;const w=[];
+  for(const [a,b,e] of l.w){const x=znajdzM(k,a),y=znajdzM(k,b),d=x&&y?odl(k,x,y):0;if(d>10)w.push(e/d)}
+  w.sort((a,b)=>a-b);return w.length?l.est/w[w.length>>1]:0;
+}
+// cel z samej odległości: tylko gdy pasuje jedno miejsce na mapie albo gdy jedno z pasujących jest dalej na trasie gracza
+function celZOdl(k,A,d){
+  if(!(d>3))return null;const m=new Map(),tol=Math.max(.4,d*.012);
+  for(const o of U[k].L)if('st pl br'.includes(o.t)&&o!==A){const q=naMapie(k,o);if(q&&q.t!=='gw'&&q!==naMapie(k,A)&&Math.abs(odl(k,A,q)-d)<=tol)(m.get(q)||m.set(q,[]).get(q)).push(o)}
+  const tr=typeof TRA==='undefined'?null:TRA?.W,na=tr?przyst().find(p=>p.o?.sys===k&&p.i>=(tr.teraz??0)&&m.has(naMapie(k,p.o))):null;
+  if(na)return na.o;if(m.size!==1)return null;const [q,l]=[...m][0];return q.t==='la'?l.find(o=>o.s)||l[0]:q;
+}
+// gdzie narysować gracza, gdy gra nie podaje miejsca: w skoku między a i b (f = przebyta część) albo tam, gdzie był ostatnio
+function wLocie(){
+  const o=jestem(),s=LT.s,skok=s&&!s.kon&&C.live?.qt?.state===4;if(!o||o.t!=='gw'&&!skok)return null;
+  const k=o.sys,l=s?.lot,a=l&&znajdzM(k,l.od)||zLoc(s?s.h:LT.h),A=a&&a.sys===k&&a.t!=='gw'?a:null;
+  if(!s)return A?{sys:k,A,B:null}:null;
+  const dl=dlugosc(k,l),c=l?.cel&&znajdzM(k,l.cel),B=s.B&&znajdzM(k,s.B)||(c&&(!dl||!A||Math.abs(odl(k,A,c)-dl)<=Math.max(1,dl*.04))?c:null)||(A&&!s.B?celZOdl(k,A,dl||(s.pel?s.max/1e9:0)):null);
+  if(!B||!A)return skok?{sys:k,skok,A,B,cel:B?.n||s.B}:A?{sys:k,A,B:null}:null;
+  // największa widziana odległość to cała droga, o ile zgadza się z paliwem albo mapą; inaczej panel zobaczył skok dopiero w trakcie
+  const c0=(dl>1?dl:odl(k,A,B))*1e9,cala=s.max>.9*c0?s.max:c0>1e9?c0:s.max,z=s.d>0&&cala?s.d/cala:s.e>0&&s.emax?s.e/s.emax:.5;
+  return {sys:k,skok,A,B,cel:B.n,f:Math.max(0,Math.min(1,1-z))};
+}
+const minS=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function rysuj(teraz){if(teraz){cancelAnimationFrame(klatka);klatka=0;maluj()}else klatka||=requestAnimationFrame(()=>{klatka=0;maluj()})}
 function maluj(){
   if(!aktywna()||!D||!SZ)return;ust();g.setTransform(DPR,0,0,DPR,0,0);g.imageSmoothingQuality='high';if($('mzr').hidden===obrocona())$('mzr').hidden=!obrocona();tlo();lista=[];const N=[];
@@ -173,7 +213,7 @@ function maluj(){
   for(const [x,y,l,o,d] of PO){let c=[x,y];if(d){let m=-1e9;for(const [a,b] of [[1,-1],[-1,-1],[1,1],[-1,1]]){const e=[x+a*d,y+b*d],s=Math.min(30,...zaj.map(q=>q[0]===x&&q[1]===y?30:Math.hypot(q[0]-e[0],q[1]-e[1])-q[2]-10));if(s>m+1){m=s;c=e}}zaj.push([...c,10])}znacznik(c[0],c[1],l,o)}PO=[];
   // podpisy od najważniejszych; te, które by się nakładały, znikają do czasu przybliżenia
   const Z=W?lista.filter(q=>q.o.t==='pl'||q.r===NR).map(q=>[q.x-q.r+2,q.y-q.r+2,q.x+q.r-2,q.y+q.r-2]):[];N.sort((a,b)=>b.w-a.w);
-  for(const n of N){const z=n.id===wyb||n.id===nad;g.font=`600 ${n.f||13}px Saira, "Segoe UI", sans-serif`;const s=g.measureText(n.t).width,h=(n.f||13)+3,wolne=(x,y)=>!Z.some(q=>x<q[2]+4&&x+s>q[0]-4&&y<q[3]&&y+h>q[1]);
+  for(const n of N){const z=n.id===wyb||n.id===nad;g.font=`600 ${(n.f||13)*1.05}px Saira, "Segoe UI", sans-serif`;const s=g.measureText(n.t).width,h=(n.f||13)*1.05+3,wolne=(x,y)=>!Z.some(q=>x<q[2]+4&&x+s>q[0]-4&&y<q[3]&&y+h>q[1]);
     // pod znakiem, a gdy tam zajęte, obok albo nad nim
     const d=n.r??(W?7:0),M=[[n.x-s/2,n.y],...(d?[[n.x-s-d-5,n.y-d-h/2-2],[n.x+d+5,n.y-d-h/2-2],[n.x-s/2,n.y-2*d-h-6]]:[])],m=M.find(q=>wolne(...q))||(z?M[0]:null);if(!m)continue;const x=Math.round(m[0]*DPR)/DPR,y=Math.round(m[1]*DPR)/DPR;if(x>SZ||x+s<0||y>WY||y<-20)continue;Z.push([x,y,x+s,y+h]);
     g.textBaseline='top';g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#050817';g.strokeText(n.t,x,y);g.fillStyle=z?'#fff':n.k||'#dfe6fa';g.fillText(n.t,x,y)}
@@ -182,8 +222,16 @@ function maluj(){
 const obrocona=()=>Math.abs(Math.sin((K.kat-KAT0)/2))>.01||Math.abs(K.poch-POCH0)>.01;
 $('mzr').addEventListener('click',()=>{const o=2*Math.PI;K.kat=KAT0+((K.kat-KAT0+Math.PI)%o+o)%o-Math.PI;lec({kat:KAT0,poch:POCH0},450);kv.focus({preventScroll:true})});
 const zazn=(x,y,r,kol)=>{g.strokeStyle=kol;g.lineWidth=2;for(let i=0;i<4;i++){g.beginPath();g.arc(x,y,r,i*Math.PI/2+.35,i*Math.PI/2+1.22);g.stroke()}};
-const tuZnak=(x,y,r,N)=>{g.save();g.strokeStyle=g.fillStyle='#5fe3a1';g.shadowColor='#5fe3a1';g.shadowBlur=10;g.lineWidth=2;g.beginPath();g.arc(x,y,r+4,0,7);g.stroke();g.beginPath();g.moveTo(x,y-r-7);g.lineTo(x-8,y-r-20);g.lineTo(x+8,y-r-20);g.closePath();g.fill();g.restore();
-  N.push({t:'Jesteś tutaj',x,y:y-r-43,w:40,f:16,k:'#5fe3a1',id:'TU'})};
+const tuZnak=(x,y,r,N,byl)=>{g.save();if(byl)g.globalAlpha=.6;g.strokeStyle=g.fillStyle='#5fe3a1';g.shadowColor='#5fe3a1';g.shadowBlur=10;g.lineWidth=2;g.beginPath();g.arc(x,y,r+4,0,7);g.stroke();g.beginPath();g.moveTo(x,y-r-7);g.lineTo(x-8,y-r-20);g.lineTo(x+8,y-r-20);g.closePath();g.fill();g.restore();
+  N.push({t:byl===true?'Ostatnio tutaj':byl||'Jesteś tutaj',x,y:y-r-43,w:40,f:16,k:'#5fe3a1',id:'TU'})};
+// statek na łuku skoku, tym samym, po którym biegnie odcinek trasy
+function lotZnak(a,b,L,N){
+  const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,w=Math.min(60,d*.13)/d,cx=(a[0]+b[0])/2-dy*w,cy=(a[1]+b[1])/2+dx*w,f=L.f,u=1-f;
+  const x=u*u*a[0]+2*u*f*cx+f*f*b[0],y=u*u*a[1]+2*u*f*cy+f*f*b[1],kat=Math.atan2(2*u*(cy-a[1])+2*f*(b[1]-cy),2*u*(cx-a[0])+2*f*(b[0]-cx));
+  g.save();g.strokeStyle=g.fillStyle='#5fe3a1';g.lineWidth=2.2;g.setLineDash([4,6]);g.globalAlpha=L.skok?.9:.45;g.beginPath();g.moveTo(...a);g.quadraticCurveTo(cx,cy,...b);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+  g.translate(x,y);g.rotate(kat);g.shadowColor='#5fe3a1';g.shadowBlur=12;g.strokeStyle='#050817';g.lineWidth=2;g.beginPath();g.moveTo(14,0);g.lineTo(-9,-9);g.lineTo(-4,0);g.lineTo(-9,9);g.closePath();g.fill();g.shadowBlur=0;g.stroke();g.restore();
+  const e=C.live?.qt?.eta;N.push({t:L.skok?`W skoku do ${L.B.s||L.B.n}${e>0?', '+minS(e):''}`:'Ostatnio tutaj',x,y:y+15,r:14,w:40,f:16,k:'#5fe3a1',id:'TU'});
+}
 const ozn=(o,x,y,r)=>{const i=ID(o);lista.push({o,x,y,r:Math.max(r,9)});if(i===wyb)zazn(x,y,r+7,'#ff8f6b');else if(i===nad)zazn(x,y,r+7,'#7fe3ec')};
 function galaktyka(N){
   const P={},m=K.z,tu=jestem();for(const s of D.S)P[s.k]=rzut(s.x,s.y,s.z*.6);
@@ -216,7 +264,7 @@ function ukladM(N){
   const EK=new Map(kolej.map(([o,q])=>[o.id,q])),ukr=new Set(kolej.filter(([o,q])=>{const p=(o.t==='st'||o.t==='la')&&o.x!=null&&W.ix.get(o.p);if(!p||p.t!=='pl'||ID(o)===wyb)return false;const c=EK.get(p.id);return c&&Math.hypot(c[0]-q[0],c[1]-q[1])<rPl(p)+9}).map(([o])=>o.id));
   // najbliższy przodek, którego teraz widać: placówka na księżycu z daleka to po prostu planeta
   const kotw=o=>{let q=o;while(q&&(ukr.has(q.id)||q.x==null&&!(q.lr&&lok&&(q.wok.t==='pl'||z>500))))q=W.ix.get(q.p);return q&&EK.has(q.id)?q:null};
-  const tuK=tu&&tu.sys===W.k?kotw(tu):null,naTr=trasaU(kotw,EK,tu,N);
+  const tuK=tu&&tu.sys===W.k?kotw(tu):null,naTr=trasaU(kotw,EK,tu,N),LO=wLocie(),lo=LO?.sys===W.k?LO:null,loA=lo?.A&&kotw(lo.A),loB=lo?.B&&kotw(lo.B),lec2=loA&&loB&&loA!==loB,loK=lo&&!lec2?(lo.skok?loB||loA:loA):null;
   for(const [o,[x,y]] of kolej){if(ukr.has(o.id))continue;
     if(x<-300||x>SZ+300||y<-300||y>WY+300)continue;const i=ID(o),w=i===wyb||i===nad;
     if(o.lr){if(!lok||o.wok.t==='ks'&&z<500)continue;g.globalAlpha=lok}
@@ -227,9 +275,10 @@ function ukladM(N){
     else if(o.t==='st'){const r=6;romb(x,y,r,'#7fe3ec',w);ozn(o,x,y,r+1);N.push({t:o.s||o.n.match(/^[A-Z]{3}-L\d/)?.[0]||o.n,x,y:y+r+4,w:5,f:14,k:'#d6f8fb',id:i})}
     else if(o.t==='la'){g.fillStyle='#a9b8dc';for(const [a,b] of [[-3,1],[1,-3],[3,2]])g.fillRect(Math.round(x+a)-1,Math.round(y+b)-1,3,3);ozn(o,x,y,6);N.push({t:o.n,x,y:y+8,w:1.5,f:13,k:'#b4c0de',id:i})}
     g.globalAlpha=1;
-    if(tuK?.id===o.id&&o.t!=='gw')tuZnak(x,y,o.t==='pl'?rPl(o):8,N);
+    if(loK?.id===o.id)tuZnak(x,y,o.t==='pl'?rPl(o):8,N,lo.skok?lo.A?!lo.B:'Lecisz tutaj':true);else if(!lo&&tuK?.id===o.id&&o.t!=='gw')tuZnak(x,y,o.t==='pl'?rPl(o):8,N);
     const nr=naTr.get(o.id);if(nr){const q=lista.at(-1),r=q?.o===o?q.r:8;PO.push([x,y,nr.map(p=>p.i),nr[0].o,r*.75+6])}
   }
+  if(lec2)lotZnak(EK.get(loA.id),EK.get(loB.id),lo,N);
   for(const n of N)if(naTr.has(n.id.slice(n.id.indexOf(':')+1)))n.w+=3;
 }
 
@@ -243,7 +292,7 @@ const stanO=i=>{if(!TRA?.od)return 'plan';const t=TRA.W.teraz;return t==null||i<
 const numery=l=>{const w=[];for(const i of l){const o=w.at(-1);o&&o[1]===i-1?o[1]=i:w.push([i,i])}return w.map(([a,b])=>a===b?a+1:b===a+1?`${a+1}, ${b+1}`:`${a+1}–${b+1}`).join(', ')};
 const NR=10.5; // promień numeru przystanku
 function znacznik(x,y,l,o){
-  x=Math.round(x);y=Math.round(y);const t=numery(l),byl=TRA?.od&&l.every(i=>TRA.W.teraz==null||i<TRA.W.teraz);g.font='700 14px Saira, "Segoe UI", sans-serif';const s=Math.max(20,g.measureText(t).width+12);
+  x=Math.round(x);y=Math.round(y);const t=numery(l),byl=TRA?.od&&l.every(i=>TRA.W.teraz==null||i<TRA.W.teraz);g.font='700 14.7px Saira, "Segoe UI", sans-serif';const s=Math.max(20,g.measureText(t).width+12);
   g.fillStyle=byl?'#34456f':'#ffd166';g.strokeStyle='#050817';g.lineWidth=2;g.beginPath();g.roundRect(x-10,y-10,s,20,10);g.fill();g.stroke();
   g.fillStyle=byl?'#c5cfe8':'#0a1022';g.textBaseline='middle';g.textAlign='center';g.fillText(t,Math.round(x-10+s/2),y+1);g.textAlign='left';if(o)lista.push({o,x:x-10+s/2,y,r:NR});
 }
@@ -274,7 +323,7 @@ async function pokazTr(){
 // kamera tak, żeby zmieściły się wszystkie punkty
 function dopasuj(l,max){
   ust();const q=l.map(([x,y])=>[x*cos-y*sin,x*sin+y*cos]),X=q.map(p=>p[0]),Y=q.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y),u=(a+b)/2,v=(c+d)/2;
-  const wys=SZ<=760?WY*.34:WY,L=$('mle'),le=L.offsetWidth?L.offsetWidth+18:0,z=Math.min(max,(wolna()-le)*.76/Math.max(b-a,.5),wys*.66/(Math.max(d-c,.5)*cp)),w=u-le/2/z;
+  const wys=SZ<=760?WY*.34:WY,L=$('mle'),le=L.offsetWidth?L.getBoundingClientRect().width+19:0,z=Math.min(max,(wolna()-le)*.76/Math.max(b-a,.5),wys*.66/(Math.max(d-c,.5)*cp)),w=u-le/2/z;
   // środek przesunięty w prawo o pół legendy, żeby nie zasłaniała przystanków
   lec({x:w*cos+v*sin,y:v*cos-w*sin,z});
 }
@@ -323,7 +372,7 @@ kv.addEventListener('pointerup',pusc);kv.addEventListener('pointercancel',pusc);
 kv.addEventListener('dblclick',e=>{const o=traf(...mysz(e));if(o&&o.k&&!o.sys)wejdz(o.k);else if(o)dolec(o);else przybliz(2,...mysz(e))});
 kv.addEventListener('keydown',e=>{const p={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(p){e.preventDefault();ust();const a=odRzutu(sX()+p[0],sY()+p[1]);K.x=a[0];K.y=a[1];rysuj()}else if(e.key==='+'||e.key==='=')przybliz(1.4);else if(e.key==='-')przybliz(1/1.4);else if(e.key==='Escape')zamknijP()});
 $('mzp').addEventListener('click',()=>przybliz(1.6));$('mzm').addEventListener('click',()=>przybliz(1/1.6));$('mzc').addEventListener('click',()=>calosc());
-$('mzt').addEventListener('click',()=>{const o=jestem();if(o)idz(o.sys,o.id)});
+$('mzt').addEventListener('click',()=>{const l=wLocie();if(l?.B){zamknijP();return doGracza()}const o=l?.A||jestem();if(o)idz(o.sys,o.id)});
 
 // ---------- wybór miejsca
 const przodek=o=>{let q=o;while(q&&q.x==null&&!q.lr&&q.p)q=W.ix.get(q.p);return q};
@@ -392,7 +441,7 @@ sek.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
 // ---------- przełącznik układów, legenda i wyszukiwarka
 function menu(){const G=Object.keys(U).map(k=>SY[k]).filter(s=>s?.gra);$('mna').innerHTML=[['','Galaktyka'],...G.map(s=>[s.k,s.n]),...(W&&!SY[W.k].gra?[[W.k,SY[W.k].n]]:[])].map(([k,n])=>`<button type="button" data-wi="${E(k)}" aria-pressed="${(W?.k||'')===k}">${E(n)}</button>`).join('')}
 // co wiadomo o miejscu gracza: dokładne miejsce, sam układ albo nic
-function gdzieT(p){const o=jestem();return !o?p('#5fe3a1','▼','nie wiem, gdzie jesteś'):o.t==='gw'?p('#5fe3a1','▼',`jesteś w układzie ${E(SY[o.sys].n)}`):p('#5fe3a1','▼',`jesteś tutaj: ${E(o.n)}`)}
+function gdzieT(p){const o=jestem(),l=wLocie();return l?.skok?p('#5fe3a1','➤',l.B||l.cel?`w skoku do ${E(l.B?.n||l.cel)}`:'w skoku, cel nieznany'):l?.A&&!l.B?p('#5fe3a1','▼',`ostatnio: ${E(l.A.n)}`):!o?p('#5fe3a1','▼','nie wiem, gdzie jesteś'):o.t==='gw'?p('#5fe3a1','▼',`jesteś w układzie ${E(SY[o.sys].n)}`):p('#5fe3a1','▼',`jesteś tutaj: ${E(o.n)}`)}
 function legenda(){const p=(k,z,t)=>`<span><i style="color:${k}">${z}</i>${t}</span>`;$('mle').innerHTML=(W?p('#7fe3ec','◆','stacja')+p('#b79bff','◎','tunel skokowy')+(SY[W.k].gra?p('#8fa0c8','∴','punkt bez stacji'):''):p('#7fe3ec','◉','układ dostępny w grze')+p('#7fe3ec','━','tunel działający w grze')+p('#7288c2','━','tunel zapowiedziany'))+(widTr&&TRA?.W?p('#ffd166','━','trasa z Handlu'):'')+gdzieT(p)+'<span>Prawy przycisk myszy obraca mapę.</span>'}
 function szukaj(){
   const q=norm($('msq').value.trim());if(!D||q.length<2){$('mwy').innerHTML='';return}
@@ -420,16 +469,16 @@ function widok(n){
 }
 
 // ---------- rozmiar i start
-function rozmiar(){const n=document.querySelector('#zk').offsetHeight;sek.style.setProperty('--mg',n+'px');const r=kv.getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);if(!r.width||r.width===SZ&&r.height===WY&&d===DPR)return;const pierw=!SZ;SZ=r.width;WY=r.height;DPR=d;kv.width=Math.round(SZ*d);kv.height=Math.round(WY*d);tloG=null;if(pierw&&D)calosc(false);else rysuj(true)}
+function rozmiar(){const n=document.querySelector('#zk').getBoundingClientRect().height;sek.style.setProperty('--mg',n+'px');const r=kv.getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);if(!r.width||r.width===SZ&&r.height===WY&&d===DPR)return;const pierw=!SZ;SZ=r.width;WY=r.height;DPR=d;kv.width=Math.round(SZ*d);kv.height=Math.round(WY*d);tloG=null;if(pierw&&D)calosc(false);else rysuj(true)}
 new ResizeObserver(rozmiar).observe(kv);
 let tuB='',czekaTr=false,czekaSt=null,wszedl=true,autoK='',ruchT=0;
 // Mapa otwiera się na całym układzie, w którym jest gracz, a gdy tego nie wiadomo, na Stanton. Zmienia układ także po skoku przez tunel,
 // ale nie zabiera widoku komuś, kto właśnie ogląda mapę albo ma otwarte szczegóły.
 function doGracza(anim=true){const k=jestem()?.sys||'STANTON';wszedl=false;autoK=k;if(W?.k===k)calosc(anim);else if(U[k])wejdz(k,null,anim)}
 for(const z of ['pointerdown','wheel','keydown'])sek.addEventListener(z,()=>{ruchT=Date.now()},{passive:true,capture:true});
-const krok=()=>{if(!H.gotowe||!aktywna())return;rozmiar();if(!D){if(!blad)wczytaj();return}const o=jestem(),k=o?ID(o):'';$('mzt').disabled=!o;$('mzt').title=o?`Pokaż na mapie: ${o.n}`:'Nie wiem, gdzie jesteś. Uruchom grę i poczekaj, aż panel się połączy.';if(k!==tuB){tuB=k;legenda();rysuj()}krokTr();
+const krok=()=>{if(!H.gotowe||!aktywna())return;rozmiar();if(!D){if(!blad)wczytaj();return}const o=jestem(),lt=wLocie(),k=(o?ID(o):'')+(lt?[lt.skok,lt.cel,lt.A?.id,lt.B?.id]:'');if(lt?.skok)rysuj();$('mzt').disabled=!o;$('mzt').dataset.dym=o?`Pokaż na mapie: ${o.n}`:'Nie wiem, gdzie jesteś. Uruchom grę i poczekaj, aż panel się połączy.';if(k!==tuB){tuB=k;legenda();rysuj()}krokTr();
   if(czekaSt){const {sys,t}=czekaSt,k=sys?D.S.find(s=>s.n===sys)?.k:Object.keys(U).find(q=>U[q].L.some(o=>o.T?.some(x=>x[2]===t)));czekaSt=null;wszedl=false;if(k)dajUklad(k).then(u=>idz(k,u.L.find(o=>o.T?.some(x=>x[2]===t))?.id),()=>idz(k))}
   else if(czekaTr){czekaTr=wszedl=false;pokazTr()}else if(MP||panel())wszedl=false;else if(wszedl||o&&o.sys!==autoK&&Date.now()-ruchT>2e4)doGracza()};
-setInterval(krok,1000);addEventListener('hashchange',()=>{wszedl=aktywna();krok();rysuj()});krok();document.fonts?.ready.then(()=>rysuj());
-C.mapa={przyklad,widok,get zajeta(){return !D||wszedl||czekaTr||!!czekaSt||!!panel()},stacja(sys,t){czekaSt={sys,t};krok()},trasa(){czekaTr=true;krok()},K,idz,get W(){return W},get wyb(){return wyb},get lista(){return lista},get D(){return D},get U(){return U},jestem};
+setInterval(()=>{sledz();krok()},1000);sledz();addEventListener('hashchange',()=>{wszedl=aktywna();krok();rysuj()});krok();document.fonts?.ready.then(()=>rysuj());
+C.mapa={przyklad,widok,get zajeta(){return !D||wszedl||czekaTr||!!czekaSt||!!panel()},stacja(sys,t){czekaSt={sys,t};krok()},trasa(){czekaTr=true;krok()},K,idz,get W(){return W},get wyb(){return wyb},get lista(){return lista},get D(){return D},get U(){return U},jestem,wLocie};
 });

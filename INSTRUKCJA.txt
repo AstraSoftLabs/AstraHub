@@ -1,7 +1,7 @@
-﻿CENTRUM DOWODZENIA STAR CITIZEN
+﻿ASTRA HUB (dawniej Centrum dowodzenia Star Citizen)
 Wersja z 27.12.2026, dla Star Citizen Alpha 5.0
 
-Panel w przeglądarce, który czyta dane z gry i pomaga w handlu:
+Aplikacja dla Windows, która czyta dane z gry i pomaga w handlu:
 proponuje trasy, liczy zysk, pilnuje paliwa, odlicza lot i załadunek.
 Tylko czyta dane. Niczego w grze nie klika i nie zmienia.
 
@@ -10,18 +10,24 @@ CZEGO POTRZEBUJESZ
 - internet, żeby pobrać ceny towarów
 
 INSTALACJA
-1. Kliknij dwa razy "Centrum-dowodzenia-Star-Citizen.msi". Nic więcej nie
+1. Kliknij dwa razy "Astra-Hub.msi". Nic więcej nie
    trzeba instalować i nie są potrzebne uprawnienia administratora.
 2. Windows może pokazać niebieskie okno "System Windows ochronił ten komputer",
    bo instalator nie ma płatnego podpisu. Jeśli plik masz z zaufanego miejsca,
    kliknij "Więcej informacji", a potem "Uruchom mimo to".
-3. Po instalacji panel sam otworzy się w przeglądarce: http://127.0.0.1:8787
+3. Po instalacji panel sam otworzy się we własnym oknie. Jeśli używałeś go
+   wcześniej w przeglądarce, na chwilę otworzy się tam karta, która przeniesie
+   Twoje ustawienia do aplikacji. Potem możesz ją zamknąć.
 
 URUCHAMIANIE
-- Kliknij ikonę "Centrum dowodzenia Star Citizen" na pulpicie albo w menu Start.
-- Na pasku zadań pojawi się zminimalizowane czarne okno. To działający panel.
-  Jego zamknięcie wyłącza panel.
-- Nowsza wersja: po prostu uruchom nowy instalator. Twoje dane zostaną.
+- Kliknij ikonę "Astra Hub" na pulpicie albo w menu Start.
+- Zamknięcie okna wyłącza panel. W trakcie gry możesz je zminimalizować.
+- F11 włącza pełny ekran, Ctrl i + lub - zmienia wielkość, F5 odświeża.
+- Nowsza wersja: panel sprawdza ją na GitHubie przy starcie i co 6 godzin.
+  Gdy jest, na górnym pasku pojawi się przycisk "Nowa wersja". Zobaczysz listę
+  zmian, a instalacja zacznie się dopiero, gdy ją klikniesz. Twoje dane zostaną,
+  a gdyby nowa wersja nie ruszyła, wróci poprzednia. Czasem potrzebny jest nowy
+  instalator i wtedy panel sam o tym powie.
 - Odinstalowanie: Ustawienia Windows, Aplikacje, Zainstalowane aplikacje.
 
 POŁĄCZENIE Z GRĄ
@@ -61,9 +67,14 @@ CO WARTO WIEDZIEĆ
 - Zakładka Postać pokazuje stan postaci, historię salda, zlecenia, reputację
   u frakcji i możliwe kontrakty. Gra nie podaje reputacji: panel liczy ją
   ze zleceń w logu, a wcześniej zdobytą rangę ustawisz przy frakcji.
+- "Zapisz" przy trasie zapyta o nazwę (nieobowiązkową). Wczytaną trasę możesz
+  zmienić i nadpisać, panel najpierw ostrzeże.
 - Zapisane trasy (przycisk przy prawej krawędzi) pokazują potencjalny zysk
   i średni czas. Czas pochodzi z Twoich przelotów, a gdy ich brak, z szacunku.
-- Nad trasą widać cargo statku. „Sync cargo” dodaje je do trasy jako już kupione.
+- Cargo statku otwiera przycisk ze skrzynią na górnym pasku, w każdej zakładce. Pokazuje
+  statek z trasy, a z listy można podejrzeć ładownię innego.
+  „Sync cargo” nad trasą dodaje je do trasy jako już kupione.
+- Kolejność przystanków zmienisz, przeciągając kropki obok numeru albo strzałkami.
 - Zębatka w prawym górnym rogu otwiera ustawienia.
 - Zakładka Narzędzia to katalog stron i programów społeczności. Ulubione
   przypniesz na górze, a „Tych nie używaj” ostrzega przed nieaktualnymi.
@@ -74,7 +85,10 @@ CO WARTO WIEDZIEĆ
   (zakładka Handel, "Szczegóły gry").
 - Ceny odświeżają się same co godzinę z UEX i SC Trade Tools. Możesz też pobrać
   je przyciskiem "Odśwież ceny" w zakładce Handel.
-- Sygnał na koniec odliczania włączysz lub wyłączysz w ustawieniach (zębatka).
+- Panel ma pięć dźwięków: koniec lotu, koniec załadunku oraz
+  start skanowania kiosku, prośba o przewinięcie listy i koniec skanowania. W ustawieniach (zębatka) wyłączysz
+  wszystkie naraz albo każdy osobno.
+- Dzwonek obok zębatki otwiera listę ostatnich zdarzeń.
 - Twoje saldo, dziennik i hasło zostają na tym komputerze, w folderze
   "centrum-lokalne\dane". Nie wysyłaj nikomu tego folderu.
   Po instalacji z pliku MSI leży on w:
@@ -82,14 +96,16 @@ CO WARTO WIEDZIEĆ
   Odinstalowanie go nie usuwa. Jeśli nie chcesz tych danych, skasuj folder sam.
 
 GDY COŚ NIE DZIAŁA
-- Panel się nie otwiera: kliknij ikonę jeszcze raz. Jeśli to nie pomoże, otwórz
-  czarne okno z paska zadań, tam jest opisany powód.
+- Panel się nie otwiera: kliknij ikonę jeszcze raz. Jeśli to nie pomoże,
+  uruchom ponownie komputer. Powód błędu pokaże się w oknie panelu.
 - "Czekam na grę": sprawdź, czy gra działa i Game Telemetry jest na Yes.
 - "Hasło nie pasuje": skopiuj hasło z gry jeszcze raz.
   Hasło zmienisz też w każdej chwili w ustawieniach (zębatka).
 
 WERSJA ZIP (dla osób, które mają Node.js 22 lub nowszy)
-Rozpakuj cały ZIP do zwykłego folderu i uruchom "Uruchom centrum.cmd"
-z folderu "centrum-lokalne".
+Rozpakuj cały ZIP do zwykłego folderu i uruchom "Astra Hub.cmd"
+z folderu "centrum-lokalne". Ta wersja otwiera panel w przeglądarce,
+pod adresem http://127.0.0.1:8787
+O nowej wersji tylko powiadamia: pobierz nowy ZIP i rozpakuj go w to samo miejsce.
 
 To nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games.

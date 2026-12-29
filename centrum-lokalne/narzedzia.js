@@ -9,7 +9,7 @@ const st=document.createElement('style');st.textContent=`
 #nzr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 20px;margin-bottom:14px;min-height:64px;font-size:16px;color:var(--dim)}#nzr>b{color:var(--ink);font-weight:600;margin-right:6px}
 #nzr a{display:inline-flex;align-items:center;min-height:40px;padding:4px 16px 4px 13px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;background:linear-gradient(180deg,#18244a,#0c1430);color:var(--ink);font-weight:600;text-decoration:none}#nzr a:hover{background:#22305c}
 #nkl{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.5fr) minmax(0,.9fr);gap:14px;align-items:start}#nkl>section{padding:18px 20px;display:flex;flex-direction:column}
-@media(min-width:1180px){#nkl>section{height:calc((100dvh - var(--hg,140px))/var(--sk));min-height:480px}}
+@media(min-width:1180px){#nkl>section{height:calc((100dvh - var(--hg,149px))/var(--sk));min-height:480px}}
 @media(max-width:1179px){#nkl{grid-template-columns:minmax(0,.6fr) minmax(0,1fr)}#nz-s{display:none!important}}@media(max-width:760px){#nkl{grid-template-columns:minmax(0,1fr)}}
 #nar #nzq{width:100%;height:42px;font-size:16px;border-width:1px;padding:0 12px;margin-top:12px}.nzh{display:flex;align-items:center;gap:10px;min-height:38px;font-size:16px;color:var(--ink);cursor:pointer}#nar .nzh input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--coral)}#nzq+.nzh{margin-top:8px}
 #nzc{display:grid;gap:3px;margin-top:8px}#nar #nzc button{display:grid;grid-template-columns:5px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border-color:transparent;background:none;padding:5px 12px 5px 6px;text-align:left;font-size:16px;line-height:1.2;color:var(--ink)}#nzc i{height:24px;border-radius:3px;background:var(--c)}#nzc span{color:var(--dim);font-variant-numeric:tabular-nums}#nar #nzc button:hover{background:#22305c}#nar #nzc button[aria-pressed=true]{background:#18244a;border-color:var(--coral);font-weight:600}
@@ -40,7 +40,7 @@ if(!C[s.cat]&&s.cat!=='bad')s.cat='all';
 const zapisz=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}},link='target="_blank" rel="noopener noreferrer"',wez=i=>T.find(t=>t.id===i);
 // na wąskim ekranie szczegóły rozwijają się w wierszu, na szerokim mają własną kolumnę
 const waski=matchMedia('(max-width:1179px)');let otw='';
-const pin=t=>{const on=s.pins.includes(t.id),p=on?'Odepnij':'Przypnij';return `<button type="button" class="nzp" data-p="${t.id}" aria-pressed="${on}" aria-label="${p}: ${E(t.n)}" title="${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>`};
+const pin=t=>{const on=s.pins.includes(t.id),p=on?'Odepnij':'Przypnij';return `<button type="button" class="nzp" data-p="${t.id}" aria-pressed="${on}" aria-label="${p}: ${E(t.n)}" data-dym="${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>`};
 const otworz=(t,k)=>{const a=k&&t.k==='p'?'Strona pobierania':'Otwórz';return `<a class="btn ${k}" href="${E(t.u)}" ${link} aria-label="${a}: ${E(t.n)}">${a}</a>`};
 function gora(){
   const p=s.pins.map(wez).filter(Boolean);

@@ -85,7 +85,8 @@ export function kioski({dir,dane,otwarty,gdzie,nazwy,wlaczone,skrypt=path.join(d
     if(zm){s.t=t;zapisz()}
     pokaz(s,!g?'bezMiejsca':nowe||!Object.keys(s.ok).length?'potwierdzam':'zapisane');bledy=0;
     if(t-s.od>9e5)return koniec(); // kwadrans przy jednym otwarciu wystarczy
-    s.tim=setTimeout(prosba,nowe?1500:8e3,s);
+    if(nowe)s.no=t;const brak=s.tow.some(n=>!(n in s.ok));
+    s.tim=setTimeout(prosba,nowe?1500:brak&&t-(s.no||0)<9e4?3e3:8e3,s); // gdy trzeba przewinąć listę, sprawdzam częściej, ale nie bez końca
   }
   function start(k){
     const p=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',skrypt,'-Folder',Z],{windowsHide:true,stdio:['pipe','pipe','ignore']});

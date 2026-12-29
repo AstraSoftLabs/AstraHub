@@ -1,17 +1,21 @@
-# Centrum dowodzenia Star Citizen
+# Astra Hub
 
-Panel w przeglądarce, który czyta dane z gry Star Citizen (Alpha 5.0 lub nowsza) i pomaga w handlu: proponuje trasy, liczy zysk, pilnuje paliwa kwantowego, odlicza lot i załadunek. Tylko czyta dane, niczego w grze nie klika i nie zmienia.
+Dawniej „Centrum dowodzenia Star Citizen”.
+
+Aplikacja dla Windows, która czyta dane z gry Star Citizen (Alpha 5.0 lub nowsza) i pomaga w handlu: proponuje trasy, liczy zysk, pilnuje paliwa kwantowego, odlicza lot i załadunek. Tylko czyta dane, niczego w grze nie klika i nie zmienia.
 
 ## Uruchomienie
 
-Potrzebujesz Windows 10 lub 11. Node.js jest w instalatorze.
+Potrzebujesz Windows 10 lub 11. Instalator ma w środku wszystko, czego trzeba (aplikacja działa na [Electronie](https://www.electronjs.org/)).
 
-1. Pobierz [instalator](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Centrum-dowodzenia-Star-Citizen.msi) i kliknij go dwa razy. Nie wymaga uprawnień administratora. Nie jest podpisany, więc Windows może ostrzec: wybierz „Więcej informacji”, potem „Uruchom mimo to”.
-2. Panel otworzy się sam pod adresem http://127.0.0.1:8787. Później uruchamia go ikona „Centrum dowodzenia Star Citizen” na pulpicie.
+1. Pobierz [instalator](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Astra-Hub.msi) i kliknij go dwa razy. Nie wymaga uprawnień administratora. Nie jest podpisany, więc Windows może ostrzec: wybierz „Więcej informacji”, potem „Uruchom mimo to”.
+2. Panel otworzy się sam we własnym oknie. Później uruchamia go ikona „Astra Hub” na pulpicie.
 3. W grze otwórz Options → Comms, FOIP, VR & Head Tracking i ustaw Game Telemetry na Yes. Local Services Access zostaw na Local Only.
 4. Skopiuj hasło przyciskiem Game Telemetry Passphrase i wklej je w panelu.
 
-Masz już Node.js 22 lub nowszy? Możesz użyć [paczki ZIP](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Centrum-dowodzenia-Star-Citizen.zip): rozpakuj ją i uruchom `centrum-lokalne/Uruchom centrum.cmd` (albo wpisz `node centrum-lokalne/serwer.mjs`).
+O nowej wersji panel powie sam: sprawdza wydania w tym repozytorium przy starcie i co 6 godzin, a instaluje dopiero po kliknięciu. Nie wysyła przy tym żadnych danych z gry ani z panelu.
+
+Masz już Node.js 22 lub nowszy? Możesz użyć [paczki ZIP](https://github.com/boo314/StarCitizenCommandCenter/releases/latest/download/Astra-Hub.zip): rozpakuj ją i uruchom `centrum-lokalne/Astra Hub.cmd` (albo wpisz `node centrum-lokalne/serwer.mjs`). Ta wersja otwiera panel w przeglądarce.
 
 Pełna instrukcja dla gracza: [INSTRUKCJA.txt](INSTRUKCJA.txt). Zmiany w kolejnych wersjach: [PATCHNOTES.md](PATCHNOTES.md).
 

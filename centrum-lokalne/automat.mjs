@@ -1,4 +1,4 @@
-import {czasLad,oplataLad,RAFT} from './trasy.mjs';
+import {czasLad,oplataLad,RAFT,ROZLADUNEK} from './trasy.mjs';
 // Automatyczne księgowanie zmian salda z telemetrii. Czysta logika: bez sieci i plików.
 const MIN=6e4;
 // Nazwy miejsc i towarów muszą zgadzać się z tablicą R w centrum-dowodzenia.html
@@ -33,7 +33,7 @@ export function krok(db,live,mem,now,zd=null){
   if(S.bal==null){S.bal=live.bal;mem.synced=true;out['state/main']=S;return out}
   const d=live.bal-S.bal;
   if(!d){mem.synced=true;mem.od=0;return null}
-  const wl=mem.synced?zLogu(zd,mem,d):null;
+  const wl=mem.synced?zLogu(zd&&zd.filter(e=>!e.czeka),mem,d)||zLogu(zd,mem,d):null;
   // log bywa zapisywany z opóźnieniem: zanim zaczniemy zgadywać, dajemy mu chwilę
   if(mem.synced&&zd&&!wl&&!S.expect&&now-mem.since<6000)return null;
   mem.od=0;wl?.ids.forEach(i=>mem.uzyte.add(i));
@@ -107,7 +107,7 @@ const lad=l=>{const a=l.filter(e=>e.auto&&e.sk?.length);if(!a.length)return null
 // co jeszcze zostało; po upływie licznika następna zaczyna nowy. Początek to pierwsza partia. buy mówi, co trwa teraz.
 export function licznik(h,now){
   let w=null;
-  for(const e of h.filter(e=>e.auto&&e.sk?.length&&now-e.t<12*36e5).sort((x,y)=>x.t-y.t)){
+  for(const e of h.filter(e=>e.auto&&e.sk?.length&&(ROZLADUNEK||e.typ==='buy')&&now-e.t<12*36e5).sort((x,y)=>x.t-y.t)){
     const ms=Math.round(czasLad(e.sk)*1e3),b=e.typ==='buy';
     if(!w||w.do<=e.t)w={od:e.t,do:e.t,cz:[]};
     w.do+=ms;w.cz.push([w.do,b]);
@@ -140,7 +140,7 @@ const inne=a=>({id:a.id,t:a.t,k:a.d<0?'exp':'inc',x:(a.d<0?'Wydatek, ':'Przychó
 
 function handel(out,S,{t,id,d,q,buy,prev,bal,miejsce,pr:cena,opl=0,lad=null,obce=false}){
   const i=S.step<2?0:1,key='prices/'+S.route,pp=out[key]||{},pr=cena||Math.round(Math.abs(d)/q),tr=trasa(out,S.route),c=tr.l[i].c,ost=tr.l.length*2-1,e={};
-  S.lad=dolicz(S.lad,lad,buy,t);
+  S.lad=dolicz(S.lad,buy||ROZLADUNEK?lad:null,buy,t);
   // cena z innej stacji niż na trasie nie może zastąpić ceny trasy
   if(!obce)out[key]={...pp,['l'+i]:{...pp['l'+i],...(buy?{buy:pr,buyAt:t}:{sell:pr,sellAt:t})}};
   if(buy){
@@ -170,8 +170,12 @@ const poza=({id,t,b,q,c,m,opl,v,bal,prev,...r})=>({id,t,k:'trade',x:`${b?'Kupno'
 
 // Porównuje transakcje z logu gry z dziennikiem: dopisuje brakujące i poprawia te, których panel nie rozpoznał.
 // h: [{t,typ,q,kw,c,mie,auto,sk}] od najstarszych, c = nazwa towaru. Zwraca null, gdy nie ma nic do zmiany.
-export function synchronizuj(db,h,now,zywe=null){
-  const out=structuredClone(db),J=()=>Object.values(out).filter(e=>e?.x&&e.k&&e.t).sort((a,b)=>a.t-b.t),l0=J();if(!l0.length)return null;
+// zle: transakcje, których kiosk nie przyjął. Jeśli wcześniej dopisały się z logu, znikają.
+export function synchronizuj(db,h,now,zywe=null,zle=[]){
+  const zbedne=Object.keys(db).filter(k=>k.startsWith('log/')&&db[k].zlogu&&db[k].k==='trade'&&zle.some(m=>m.t+1===db[k].t&&db[k].x.startsWith(`${m.typ==='buy'?'Kupno':'Sprzedaż'} ${F(m.q)} SCU `)));
+  if(zbedne.length){db={...db};for(const k of zbedne)delete db[k]}
+  const usun=zbedne.length?{db,dopisane:0,poprawione:zbedne.length}:null;
+  const out=structuredClone(db),J=()=>Object.values(out).filter(e=>e?.x&&e.k&&e.t).sort((a,b)=>a.t-b.t),l0=J();if(!l0.length)return usun;
   const OKNO=[-1e4,12e4],wOknie=(e,m)=>e.t-m.t>=OKNO[0]&&e.t-m.t<=OKNO[1],uz=new Map(),brak=[];
   let znane=0;
   for(const m of h){
@@ -185,7 +189,7 @@ export function synchronizuj(db,h,now,zywe=null){
     if(zly)uz.set(zly.id,1);
     brak.push({...m,opl,v:zly?zly.v:v,zly});
   }
-  if(!brak.length)return null;
+  if(!brak.length)return usun;
   let S={...out['state/main']},popr=0,dop=0;
   for(const m of brak){
     const b=m.typ==='buy',id=m.zly?.id||(m.t+1).toString(36)+'s'+Math.random().toString(36).slice(2,6),t=m.zly?.t||m.t+1,l=J(),wcz=l.filter(e=>e.t<t).at(-1),poz=l.find(e=>e.t>t&&e.id!==id);
@@ -208,7 +212,7 @@ export function synchronizuj(db,h,now,zywe=null){
     }
   }
   if(S.lad&&S.lad.do<now)S.lad=null;
-  out['state/main']=S;return {db:out,dopisane:dop,poprawione:popr};
+  out['state/main']=S;return {db:out,dopisane:dop,poprawione:popr+zbedne.length};
 }
 
 // Towar kupiony poza trasą i jeszcze niesprzedany trafia na pokład: na obecną trasę, jeśli do niej pasuje,

@@ -22,6 +22,7 @@ const st=document.createElement('style');st.textContent=`
 #sde .uw{font-size:15px;color:var(--sand);margin-top:12px}.spk{color:var(--coral)}.sps2{color:var(--cyan)}
 @media(min-width:1180px){#hst>div{display:flex;flex-direction:column;height:calc((100dvh - var(--sg,60px))/var(--sk) - 20px);min-height:640px}#hko{flex:1 1 0;min-height:0}}
 @media(max-width:1179px){#hko{grid-template-columns:minmax(0,1fr)}.sps{flex:none}}
+.shg{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}#ssy{border-width:1px;font-size:15px;min-height:36px;padding:4px 12px}#ssk:empty{display:none}
 @media(max-width:760px){.skf{grid-template-columns:repeat(2,minmax(0,1fr))}.smi{grid-template-columns:minmax(0,1fr)}#hok{width:100%}#hok button{flex:1;padding:4px 6px}#sli :is(th,td):nth-child(n+5){display:none}#shi :is(th,td):nth-child(n+6){display:none}}`;
 document.head.append(st);
 
@@ -34,7 +35,7 @@ sek.innerHTML=`<div>
 <section class="pz"><div class="sps" id="sde"><h2 id="sdn"></h2><div class="skf" id="sdk"></div><p class="uw" id="sdu" hidden></p>
 <div class="wyk"><section><div class="gl"><h3>Ceny za SCU</h3><div class="leg"><span><i style="background:#f0694a"></i>kupno</span><span><i style="background:#35a7b8"></i>sprzedaż</span></div></div><div class="wk" id="sw1"></div></section><section><div class="gl"><h3>Zysk z kolejnych sprzedaży</h3></div><div class="wk" id="sw2"></div></section></div>
 <div class="smi"><section><h3>Gdzie kupowałeś</h3><div id="smk"></div></section><section><h3>Gdzie sprzedawałeś</h3><div id="sms"></div></section></div>
-<h3>Transakcje</h3><div id="shi"></div></div></section></div></div>`;
+<div class="shg"><h3>Transakcje</h3><button type="button" id="ssy" data-dym="Porównuje dziennik z logiem gry i dopisuje brakujące transakcje. Po starcie panelu dzieje się to samo z siebie.">Synchronizuj z grą</button></div><p id="ssk" class="dim" role="status"></p><div id="shi"></div></div></section></div></div>`;
 ($('zas')||$('live')).after(sek);
 
 let U={ok:'all',so:'z',n:null};try{U={...U,...JSON.parse(localStorage.getItem('sc-statystyki')||'{}')}}catch{}
@@ -96,13 +97,19 @@ function towar(x){
 }
 async function pobierz(){
   if(trwa||G===H.G&&D&&Date.now()-kiedy<6e4||!D&&Date.now()-kiedy<5e3)return;trwa=true;const g=H.G;
-  try{D=await C.api('/api/statystyki');G=g;blad=''}catch(e){blad=e.message===/*pl*/'brak'?'Uruchom panel ponownie skrótem z pulpitu.':'Nie udało się wczytać statystyk. Spróbuję ponownie za chwilę.'}
+  try{D=await C.api('/api/statystyki');G=g;blad=''}catch(e){blad=e.message===/*pl*/'brak'?'Uruchom ponownie Astra Hub.':'Nie udało się wczytać statystyk. Spróbuję ponownie za chwilę.'}
   kiedy=Date.now();trwa=false;rysuj();
 }
+// ręczne porównanie dziennika z logiem gry
+let sskT=0;
+$('ssy').addEventListener('click',async()=>{const b=$('ssy'),m=(t,ms)=>{clearTimeout(sskT);$('ssk').textContent=t;if(ms)sskT=setTimeout(()=>{$('ssk').textContent=''},ms)};b.disabled=true;m('Porównuję dziennik z logiem gry…');
+  try{const w=await C.api('/api/synchro',{});await C.wczytaj();
+    m((w.dopisane||w.poprawione?`Z logu gry: dopisane transakcje ${w.dopisane}, poprawione ${w.poprawione}.`:'Dziennik zgadza się z logiem gry. Transakcje z ostatniej minuty panel dopisuje sam.')+(w.nieznane?` Bez nazwy towaru zostało: ${w.nieznane}. Spróbuj za minutę.`:''),2e4)}
+  catch(x){m(x.message===/*pl*/'brak'?'Uruchom ponownie Astra Hub.':x.message,2e4)}b.disabled=false});
 $('hok').addEventListener('click',e=>{const k=e.target.dataset.ok;if(k){U.ok=k;zapU();rysuj()}});
 sek.querySelector('#sli thead').addEventListener('click',e=>{const k=e.target.dataset.ss;if(k){U.so=k;zapU();rysuj()}});
 $('htb').addEventListener('click',e=>{const n=e.target.closest('tr')?.dataset.n;if(!n)return;const f=e.target.closest('button');U.n=n;zapU();rysuj();$('sde').scrollTop=0;if(f)$('htb').querySelector('tr.on button')?.focus({preventScroll:true});if(innerWidth<1180)$('sde').scrollIntoView()});
-new ResizeObserver(()=>{sek.style.setProperty('--sg',$('zk').offsetHeight+'px');if(aktywna()&&D)rysuj()}).observe(sek);
+new ResizeObserver(()=>{sek.style.setProperty('--sg',$('zk').getBoundingClientRect().height+'px');if(aktywna()&&D)rysuj()}).observe(sek);
 const krok=()=>{if(H.gotowe&&aktywna())pobierz()};
 C.statystyki={przyklad,get D(){return D}};
 setInterval(krok,1000);addEventListener('hashchange',()=>{if(aktywna()&&D)rysuj();krok()});krok();

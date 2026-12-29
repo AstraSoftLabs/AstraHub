@@ -1,6 +1,6 @@
 // Handel 2.0: oferty zasobów i własna trasa z wieloma zakupami i sprzedażami.
 // Trasa: {n, od, p:[{t, op:[{k:'k'|'s', c, q, zr, cena}]}]}; q puste = tyle, ile się da; od = kiedy gracz zaczął; zr = odhaczone ręcznie.
-import {skrzynie,oplataLad,czasLad,lot} from './trasy.mjs';
+import {skrzynie,oplataLad,czasLad,lot,ROZLADUNEK} from './trasy.mjs';
 const nrm=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),DOBA=864e5;
 
 // transakcje gracza z dziennika: co, ile, gdzie i za ile za SCU (bez opłaty)
@@ -27,12 +27,12 @@ export function oferty(P,tr,odc={}){
   const dodaj=(o,l)=>{if(!l)return o;
     const w=wizyty(l),q=w.reduce((a,v)=>a+v.q,0),sw=w.filter(v=>Date.now()-v.at<7*DOBA);
     o.ja={n:w.length,q,cena:w.reduce((a,v)=>a+v.kw,0)/q,max:Math.max(...w.map(v=>v.q)),at:w.at(-1).at};
-    if(sw.length){const c=[...(o.zgl!=null?[o.zgl]:[]),...sw.map(v=>v.cena)];o.cena=Math.round(c.reduce((a,b)=>a+b,0)/c.length*100)/100;o.cAt=Math.max(o.cAt,o.ja.at);o.moja=true}
+    if(sw.length){const c=[...(o.zgl!=null?[o.zgl]:[]),...sw.map(v=>v.cena)];o.cena=Math.round(c.reduce((a,b)=>a+b,0)/c.length*100)/100;o.cAt=Math.max(o.cAt,o.ja.at);o.moja=true;o.jaC=sw.reduce((a,v)=>a+v.cena,0)/sw.length;o.jaN=sw.length}
     if(o.ile!=null)for(const e of l)if(e.at>o.at+(o.odc?.teraz?1500:0)&& // zakup trafia do dziennika chwilę po zmianie listy w kiosku
       Date.now()-e.at<DOBA)o.ile=Math.max(0,o.ile-e.q);
     return o};
   const w=P.map(p=>{
-    const o={t:p.t,c:p.c,kup:!!p.k,zgl:p.k||p.s,cena:p.k||p.s,at:p.at,cAt:p.at,ile:p.k?p.z:p.p>0?Math.max(0,p.p-p.m):null,r:p.r,zr:p.zr||null},k=kl(o.kup,p.t,p.c);
+    const o={t:p.t,c:p.c,kup:!!p.k,zgl:p.k||p.s,cena:p.k||p.s,at:p.at,cAt:p.at,zAt:p.at,ile:p.k?p.z:p.p>0?Math.max(0,p.p-p.m):null,r:p.r,zr:p.zr||null},k=kl(o.kup,p.t,p.c);
     if(!p.k&&p.ss>=7&&o.ile==null)o.ile=0;
     const od=o.kup?odc[p.t+'-'+p.c]:null,on=od?.at(-1);if(on){o.odc={q:on[1],at:on[2],h:od.slice(-120).map(([a,q,b])=>[a,q,b])};if(on[2]>o.at){o.ile=on[1];o.at=on[2];o.odc.teraz=true}}
     const l=m[k];delete m[k];return dodaj(o,l);
@@ -45,11 +45,11 @@ export function oferty(P,tr,odc={}){
 export function mojeZasoby(tr){
   const w={};
   for(const e of tr){
-    const x=w[e.c]??={kq:0,kkw:0,sq:0,skw:0,zysk:0,zq:0,zap:0,koszt:0,at:0};x.at=e.at;
+    const x=w[e.c]??={kq:0,kkw:0,sq:0,skw:0,zysk:0,zq:0,zap:0,koszt:0,at:0};x.at=e.at;x[e.kup?'kAt':'sAt']=e.at;
     if(e.kup){x.kq+=e.q;x.kkw+=e.cena*e.q;x.zap+=e.q;x.koszt+=e.cena*e.q+e.op}
     else{x.sq+=e.q;x.skw+=e.cena*e.q;const q=Math.min(e.q,x.zap);if(q){const k=x.koszt*q/x.zap;x.zysk+=(e.cena*e.q-e.op)*q/e.q-k;x.zq+=q;x.zap-=q;x.koszt-=k}}
   }
-  return Object.fromEntries(Object.entries(w).map(([c,x])=>[c,{k:x.kq?x.kkw/x.kq:null,s:x.sq?x.skw/x.sq:null,kq:x.kq,sq:x.sq,zysk:x.zq?x.zysk:null,zq:x.zq,at:x.at}]));
+  return Object.fromEntries(Object.entries(w).map(([c,x])=>[c,{k:x.kq?x.kkw/x.kq:null,s:x.sq?x.skw/x.sq:null,kq:x.kq,sq:x.sq,zysk:x.zq?x.zysk:null,zq:x.zq,at:x.at,kAt:x.kAt||null,sAt:x.sAt||null}]));
 }
 // Wszystkie transakcje do zakładki Statystyki, także z nieznanych stacji. Przy sprzedaży: z = zysk, zq = ilość ze znanym kosztem, k = ten koszt.
 export function historia(db,{T={},C={},P=[]}={}){
@@ -85,36 +85,51 @@ export function sladStatku(loty,t,kup){
 // Co jest teraz na statku. Towar, stacja i koszt pochodzą z transakcji (sprzedaż zdejmuje najstarszy zakup),
 // a ilości sprawdza ostatnia lista skrzyń z kiosku: gra zapisuje w logu ich liczbę, ale bez nazwy towaru.
 // Wpis: {n, c, t, m, q, kw, op, at, nie?}; t i m puste = nie wiadomo, gdzie kupione; n puste = nieznany towar; nie = kiosk go nie pokazał.
-export function cargo(db,{T={},C={},P=[]}={},skrz=null,bez=null){
-  const L=[],tr=ustal(transakcje(db,T,C,true),P);let ost=0;
-  const zdejmij=(n,q)=>{for(const x of L){if(x.n!==n||!(q>0))continue;const d=Math.min(q,x.q),r=1-d/x.q;x.q-=d;x.kw*=r;x.op*=r;q-=d}};
+// stat = statek z trasy: ładownie liczą się wtedy osobno (s: {id: {l, ile, kiedy}}), a l, ile i kiedy dotyczą tego statku. Towar z transakcji bez znanego
+// statku trafia do niego z oznaczeniem bs. Sprzedaż zdejmuje towar najpierw ze swojego statku, a gdy tam go brak, z reszty (mógł zostać przeładowany).
+export function cargo(db,{T={},C={},P=[]}={},skrz=null,bez=null,stat=null){
+  const L=[],naSt=e=>stat&&e.st&&e.st!=='?'?e.st:'',osobno={},tr=ustal(transakcje(db,T,C,true),P);let ost=0;
+  const zdejmij=(n,q,k=[],L2=L)=>{const w=x=>{const i=k.indexOf(x.st);return i<0?9:i};for(const x of [...L2].sort((a,b)=>w(a)-w(b))){if(x.n!==n||!(q>0)||!(x.q>0))continue;const d=Math.min(q,x.q),r=1-d/x.q;x.q-=d;x.kw*=r;x.op*=r;q-=d}};
   for(const e of tr){
-    ost=e.at;if(bez?.has(e.at+'-'+e.n+'-'+e.q))continue;
-    if(!e.kup){zdejmij(e.n,e.q);continue}
-    const t=e.t[0]??null,m=t!=null?T[t].n:/nieznana$/.test(e.m)?null:e.m,x=L.find(x=>x.q>0&&x.n===e.n&&x.m===m);
-    if(x){x.q+=e.q;x.kw+=e.cena*e.q;x.op+=e.op;x.at=e.at}else L.push({n:e.n,c:e.c??null,t,m,q:e.q,kw:e.cena*e.q,op:e.op,at:e.at});
+    const st=naSt(e);ost=e.at;osobno[st]=e.at;if(bez?.has(e.at+'-'+e.n+'-'+e.q))continue;
+    if(!e.kup){zdejmij(e.n,e.q,[st,'',stat]);continue}
+    const t=e.t[0]??null,m=t!=null?T[t].n:/nieznana$/.test(e.m)?null:e.m,x=L.find(x=>x.q>0&&x.n===e.n&&x.m===m&&x.st===st);
+    if(x){x.q+=e.q;x.kw+=e.cena*e.q;x.op+=e.op;x.at=e.at}else L.push({n:e.n,c:e.c??null,t,m,q:e.q,kw:e.cena*e.q,op:e.op,at:e.at,st});
   }
-  let l=L.filter(x=>x.q>1e-6),kiedy=null;
-  if(skrz&&skrz.t>=ost-15e3){
+  const czysc=l=>l.map(({st,...x})=>st===''&&stat?{...x,bs:1}:x),wynik=(l,kiedy)=>({l:czysc(l),ile:l.reduce((a,x)=>a+(x.nie?0:x.q),0),kiedy});
+  const zywe=L.filter(x=>x.q>1e-6);if(!stat)return wynik(...sprawdz(zywe,ost,skrz,''));
+  const gr={[stat]:[]};for(const x of zywe)(gr[x.st||stat]??=[]).push(x);
+  // lista z kiosku dotyczy jednego statku; gdy log go nie podał, pasuje tylko wtedy, gdy towar jest na jednym
+  const pelne=Object.keys(gr).filter(k=>gr[k].length),lista=skrz?.st||(pelne.length>1?null:pelne[0]||stat),s={};if(skrz&&lista)gr[lista]??=[];
+  for(const k in gr)s[k]=wynik(...sprawdz(gr[k],Math.max(osobno[k]||0,k===stat&&osobno['']||0),k===lista?skrz:null,k));
+  return {...s[stat],st:stat,s};
+  function sprawdz(l,ost,skrz,st){
+  // towar bez znanego statku nie psuje potwierdzenia: gdy lista ma tyle pozycji, co towar na pewno z tego statku, tamtego na nim nie ma
+  const bs=stat&&skrz?.n>1?l.filter(x=>x.st===''):[];if(bs.length){
+    const pew=l.filter(x=>x.st!==''),ile=l=>new Set(l.map(x=>x.n)).size;
+    if(pew.length&&ile(pew)===skrz.q.length&&ile(l)!==ile(pew)){const [a,k]=sprawdz(pew,ost,skrz,st);if(k)return [[...a,...bs.map(x=>({...x,nie:true}))],k]}
+  }
+  let kiedy=null;if(skrz&&skrz.t>=ost-15e3){
     const S={},G=[...skrz.q];for(const x of l)S[x.n]=(S[x.n]||0)+x.q;
     for(const n in S){const i=G.findIndex(g=>Math.abs(g-S[n])<.01);if(i>=0){G.splice(i,1);delete S[n]}}
     const N=Object.keys(S);
     if(!N.length&&!G.length)kiedy=skrz.t;
     else if(skrz.n>1){
-      kiedy=skrz.t;const obcy=(n,c,q)=>l.push({n,c,t:null,m:null,q,kw:null,op:0,at:skrz.t});
-      if(N.length===1&&G.length===1){const n=N[0],r=G[0]-S[n];if(r>0)obcy(n,l.find(x=>x.n===n).c,r);else zdejmij(n,-r)}
+      kiedy=skrz.t;const obcy=(n,c,q)=>l.push({n,c,t:null,m:null,q,kw:null,op:0,at:skrz.t,st});
+      if(N.length===1&&G.length===1){const n=N[0],r=G[0]-S[n];if(r>0)obcy(n,l.find(x=>x.n===n).c,r);else zdejmij(n,-r,[],l)}
       else{for(const x of l)if(x.n in S)x.nie=true;for(const g of G)obcy(null,null,g)}
       l=l.filter(x=>x.q>1e-6);
     }
   }
-  return {l,ile:l.reduce((a,x)=>a+(x.nie?0:x.q),0),kiedy};
+  return [l,kiedy];
+  }
 }
 // Wstawia cargo do trasy jako zakupy już zrobione (cg). Ponowne wywołanie odświeża poprzedni wpis, a nie dodaje drugi.
-export function zCargo(plan,db,dane,skrz){
+export function zCargo(plan,db,dane,skrz,stat=null,cap=0){
   const p=structuredClone(plan);
   p.p=p.p.map(s=>({s,op:s.op.flatMap(o=>!o.cg?[o]:o.cg.plan?[{k:'k',c:o.c,q:o.cg.q||null}]:[])})).filter(x=>x.op.length).map(({s,op})=>({...s,op}));
   // to, co trasa sama już policzyła z dziennika, nie może wejść drugi raz
-  const {w,uz,ost}=faktyczne(p,ustal(transakcje(db,dane.T,dane.C),dane.P)),l=cargo(db,dane,skrz,uz).l.filter(x=>!x.nie),wpis=(x,cg)=>({k:'k',c:x.c||0,q:Math.round(x.q*100)/100,zr:1,cena:x.kw==null?0:x.kw/x.q,op:x.op||0,cg,...(x.c?{}:{n:x.n||''}),...(x.kw==null?{bk:1}:{}),...(x.t==null&&x.m?{m:x.m}:{})});
+  const {w,uz,ost}=faktyczne(p,ustal(transakcje(db,dane.T,dane.C),dane.P)),l=cargo(db,dane,skrz,uz,stat).l.filter(x=>!x.nie),wpis=(x,cg)=>({k:'k',c:x.c||0,q:Math.round(x.q*100)/100,zr:1,cena:x.kw==null?0:x.kw/x.q,op:x.op||0,cg,...(x.c?{}:{n:x.n||''}),...(x.kw==null?{bk:1}:{}),...(x.t==null&&x.m?{m:x.m}:{})});
   const nowe=[],obce=[];
   for(const x of l){
     if(x.t==null||!x.c){obce.push(wpis(x,{}));continue}
@@ -123,29 +138,50 @@ export function zCargo(plan,db,dane,skrz){
       const b=p.p[a].t===x.t?p.p[a].op.findIndex((o,k)=>o.k==='k'&&o.c===x.c&&!o.cg&&!w[a+'-'+k]):-1;if(b>=0){i=a;j=b}
       else if(p.p[a].op.some(o=>o.k==='s'&&o.c===x.c&&!o.zr))break;
     }
-    let cg={};if(i>=0){
-      const o=p.p[i].op[j];cg={plan:1,q:o.zr?null:o.q||null};
-      if(o.zr||i===0||plan.od&&i<=ost+1){p.p[i].op[j]=wpis(x,cg);continue}
-      p.p[i].op.splice(j,1);// towar już jest na statku, więc zakup przechodzi na początek
-    }
-    const s=nowe.find(s=>s.t===x.t);s?s.op.push(wpis(x,cg)):nowe.push({t:x.t,op:[wpis(x,cg)]});
+    if(i>=0){
+      const o=p.p[i].op[j];p.p[i].op[j]=wpis(x,{plan:1,q:o.zr?null:o.q||null});continue} // zostaje tam, gdzie gracz go zaplanował
+    const s=nowe.find(s=>s.t===x.t);s?s.op.push(wpis(x,{})):nowe.push({t:x.t,op:[wpis(x,{})]});
   }
-  p.p=p.p.filter(s=>s.op.length);
+  // Pełna ładownia kupiona w środku trasy: gracz wszedł w pętlę w tym miejscu, więc wcześniejsze przystanki nie mają już sensu w tym kursie (cg.tu).
+  // Nie dotyczy to trasy, która wcześniej ma sprzedać coś, co jest na statku.
+  if(cap&&l.reduce((a,x)=>a+x.q,0)>=cap*.9&&!nowe.length&&!obce.length){
+    const i=p.p.findLastIndex(s=>s.op.some(o=>o.cg)),przed=p.p.slice(0,Math.max(0,i)).flatMap((s,a)=>s.op.filter((o,k)=>!o.zr&&!w[a+'-'+k]));
+    if(przed.length&&!przed.some(o=>o.k==='s'&&l.some(x=>x.c===o.c)))p.p[i].op.find(o=>o.cg).cg.tu=1;
+  }
   const s0=p.p[0],do0=s0&&nowe.findIndex(s=>s.t===s0.t);if(s0&&do0>=0)s0.op.unshift(...nowe.splice(do0,1)[0].op);
   p.p.unshift(...(obce.length?[{t:0,op:obce}]:[]),...nowe);
   return p;
 }
 // Przypisuje prawdziwe transakcje do kroków, po kolei przystankami. Zwraca mapę 'przystanek-krok' → {q, kw, op}, ostatni ruszony przystanek i użyte transakcje.
+const klE=e=>e.at+'-'+e.n+'-'+e.q;
+// Pętla: po ostatnim przystanku zaczyna się następny kurs. Bez wyboru gracza jest nią trasa, która wraca tam, gdzie się zaczęła.
+export const jestPetla=p=>{const s=(p?.p||[]).filter(x=>x.t);return p?.petla!=null?!!p.petla&&s.length>1:s.length>2&&s[0].t===s.at(-1).t};
+const wejscie=plan=>plan.p.findLastIndex(s=>s.op.some(o=>o.cg?.tu));
 export function faktyczne(plan,tr){
-  const w={},uz=new Set();let ost=-1;if(!plan.od)return {w,ost,uz};
+  const w={},uz=new Set();let ost=wejscie(plan);if(!plan.od)return {w,ost,uz};
+  // Pętla: sprzedaż zalicza się tylko do towaru z tego samego kursu, żeby kolejne kursy ani resztki z poprzedniego nie wchodziły na jeden krok.
+  // W pierwszym kursie gracz może sprzedać coś, co miał już przed startem.
+  const mam={},zna=new Set();if(jestPetla(plan))for(const s of plan.p)for(const o of s.op)if(o.k==='k'){zna.add(o.c);if(o.zr)mam[o.c]=(mam[o.c]||0)+(o.q||0)}
   for(const e of tr){
-    if(e.at<plan.od)continue;
+    if(e.at<plan.od||plan.bez?.includes(klE(e))||!e.kup&&zna.has(e.c)&&(plan.kurs?!(mam[e.c]>0):mam[e.c]<=0))continue;
     for(let i=Math.max(0,ost);i<plan.p.length;i++){
       const j=e.t.includes(plan.p[i].t)?plan.p[i].op.findIndex(o=>!o.cg&&(o.k==='k')===e.kup&&o.c===e.c):-1;if(j<0)continue;
-      const f=w[i+'-'+j]??={q:0,kw:0,op:0};f.q+=e.q;f.kw+=e.cena*e.q;f.op+=e.op;ost=i;uz.add(e.at+'-'+e.n+'-'+e.q);break;
+      const f=w[i+'-'+j]??={q:0,kw:0,op:0,at:e.at};if(zna.has(e.c))mam[e.c]=(mam[e.c]||0)+(e.kup?e.q:-e.q);f.q+=e.q;f.kw+=e.cena*e.q;f.op+=e.op;ost=i;uz.add(klE(e));break;
     }
   }
   return {w,ost,uz};
+}
+// Następny kurs pętli, gdy obecny jest skończony i statek pusty, albo gdy gracz już kupił towar na nowy kurs. null = jeszcze nie.
+export function nastepnyKurs(plan,ctx,sila=false,teraz=Date.now()){
+  if(!plan?.od||!jestPetla(plan))return null;
+  const r=policzPlan(plan,ctx);if(!r.koniec||!r.ruszone)return null;
+  const {w,uz}=faktyczne(plan,ctx.tr),uzyte=ctx.tr.filter(e=>uz.has(klE(e))),kon=plan.p.length-1,ostT=uzyte.at(-1)?.at??plan.od;
+  const od0=Math.min(...plan.p[kon].op.map((o,j)=>w[kon+'-'+j]?.at??ostT));
+  const start=ctx.tr.find(e=>e.kup&&e.at>=od0&&!uz.has(klE(e))&&!plan.bez?.includes(klE(e))&&plan.p.some(s=>e.t.includes(s.t)&&s.op.some(o=>o.k==='k'&&o.c===e.c)));
+  if(r.reszta.some(x=>x.q>=1)&&!start&&!sila)return null;
+  const od=start?start.at:uzyte.length?ostT+1:teraz,bez=uzyte.filter(e=>e.at>=od).map(klE);
+  const p=plan.p.filter(s=>s.t).map(s=>({t:s.t,op:s.op.filter((o,j)=>!o.cg||s.op.findIndex(x=>x.k==='k'&&x.c===o.c)===j).map(({k,c,q,zr,cg})=>({k,c,q:cg?cg.q||null:zr?null:q||null}))}));
+  const {bez:_,...reszta}=plan;return {...reszta,p,od,kurs:(plan.kurs||1)+1,razem:Math.round((plan.razem||0)+r.zysk),...(bez.length?{bez}:{})};
 }
 // Własne przeloty: od ostatniej transakcji na jednej stacji do pierwszej na następnej, więc z załadunkiem przed startem.
 // Kierunek bez znaczenia. Dłuższe niż godzina to raczej przerwa w grze. tr musi mieć też transakcje z nieznanych stacji (puste t).
@@ -168,57 +204,74 @@ function czasTrasy(p,prz){
   });
   return {sek:brak.length||!sek?null:sek,wl,z,brak};
 }
-export function policzPlan(plan,{T,C,O,dyst,wzor,statek,budzet,tr=[],prz={}}){
-  const of=new Map(O.map(o=>[`${o.kup?'k':'s'}-${o.t}-${o.c}`,o])),cap=statek.cap,{w:fakt,ost}=faktyczne(plan,tr);
+// Trasa liczy się sama z siebie: zaczyna z pustą ładownią, a ilości wynikają tylko z jej kroków (zaplanowanych, zrobionych i wpisanych z cargo).
+// Zakup bez podanej ilości to całe wolne miejsce, sprzedaż bez podanej ilości to cały ten towar z pokładu. Zapas i skup ze zgłoszeń są tylko informacją.
+export function policzPlan(plan,{T,C,O,dyst,wzor,statek,budzet,tr=[],prz={},cargo=[]}){
+  const of=new Map(O.map(o=>[`${o.kup?'k':'s'}-${o.t}-${o.c}`,o])),cap=statek.cap,{w:fakt,ost}=faktyczne(plan,tr),wej=wejscie(plan);
   const klT=o=>o.c||'?'+(o.n||''),pok=new Map(),suma=()=>[...pok.values()].reduce((a,x)=>a+x.q,0); // towar → {q, koszt}
+  // towar, który jest na statku, a nie ma go w zrobionych krokach: tylko do podpowiedzi, niczego nie zmienia w obliczeniach
+  const obce=new Map();for(const x of cargo)if(x.q>0&&!x.nie)obce.set(klT(x),(obce.get(klT(x))||0)+x.q);
+  plan.p.forEach((p,i)=>p.op.forEach((o,j)=>{const f=fakt[i+'-'+j],k=klT(o);if((f||o.zr)&&obce.has(k))obce.set(k,obce.get(k)-(o.k==='k'?1:-1)*(f?f.q:o.q||0))}));
+  for(const [k,q] of obce)if(q<1)obce.delete(k);
+  const obceN=Math.ceil([...obce.values()].reduce((a,q)=>a+q,0));
+  // towar z cargo wpisany przy dalszym przystanku też już zajmuje miejsce
+  let dalej=plan.p.reduce((a,s)=>a+s.op.reduce((b,o)=>b+(o.cg&&o.zr?o.q||0:0),0),0);const zajete=()=>suma()+Math.ceil(dalej);
   const kroki=plan.p.flatMap((p,i)=>p.op.map((o,j)=>({...o,i,j,t:p.t})));
   let kasa=budzet,min=budzet,zysk=0,sek=0,droga=0,znany=true,sprz=0,kupione=0,ruszone=false,teraz=null;
   const wyn=plan.p.map((p,i)=>{
     const t=T[p.t]||(p.t===0?{n:'',pl:'',auto:true}:null),pop=i&&plan.p[i-1].t?plan.p[i-1].t:null,d=pop==null?0:pop===p.t?0:dyst(pop,p.t),L=!d?(d===0?0:null):lot(d,wzor,statek.qs),uw=[];
     if(!t)return {t:p.t,n:'Nieznane miejsce',op:[],uw:['Tego miejsca nie ma już w danych.'],lad:[],suma:suma()};
     const obcy=pop!=null&&T[pop]&&T[pop].sys!==t.sys;if(obcy)uw.push(`To inny układ (${t.sys}). Czasu przelotu przez punkt skokowy nie liczę.`);
-    if(p.t===0);else if(L==null||obcy)znany=false;else sek+=L;droga+=d||0;
+    if(p.t===0||i<=wej);else if(L==null||obcy)znany=false;else sek+=L;if(i>wej)droga+=d||0;
     if(!t.auto&&p.op.length)uw.push('Ręczny załadunek i rozładunek. Jego czasu nie liczę.');
     const op=p.op.map((o,j)=>{
-      const f=fakt[i+'-'+j],kup=o.k==='k',x=of.get(`${o.k}-${p.t}-${o.c}`),m=pok.get(klT(o))||{q:0,koszt:0},n=C[o.c]?.n||o.n||(o.cg?'':'?'),r={k:o.k,c:o.c,n,q:0,chce:o.q||null,cena:x?.cena??null,cAt:x?.cAt??null,ile:x?.ile??null,at:x?.at??null,moja:!!x?.moja,uw:[],op:0};
+      const f=fakt[i+'-'+j],kup=o.k==='k',x=of.get(`${o.k}-${p.t}-${o.c}`),m=pok.get(klT(o))||{q:0,koszt:0},n=C[o.c]?.n||o.n||(o.cg?'':'?'),r={k:o.k,c:o.c,n,q:0,chce:o.q||null,cena:x?.cena??null,cAt:x?.cAt??null,ile:x?.ile??null,at:x?.at??null,moja:!!x?.moja,jaAt:x?.ja?.at??null,jaC:x?.jaC??null,jaN:x?.jaN??0,zgl:x?.zgl??null,zAt:x?.zAt??null,uw:[],op:0};
       const mn=Math.min(...(x?.r?.length?x.r:[1])),rozm=x?.r?.length?x.r:[1];
       const zapisz=(q,kw,oplata)=>{r.q=q;r.kw=kw;r.op=oplata;
-        if(kup){if(q)pok.set(klT(o),{n,bk:m.bk||o.bk,q:m.q+q,koszt:m.koszt+kw+oplata});kupione+=q}
-        else{const zdjete=Math.min(q,m.q),k=m.q?m.koszt*zdjete/m.q:0;zysk+=kw-oplata-k;r.zysk=kw-oplata-k;sprz+=q;if(m.bk)r.uw.push('Nie znam kosztu części tego towaru, więc zysk może być zawyżony.');if(m.q-zdjete>0)pok.set(o.c,{...m,q:m.q-zdjete,koszt:m.koszt-k});else pok.delete(o.c)}};
+        if(kup){
+          const y=pok.get(klT(o))||{q:0,koszt:0};if(q)pok.set(klT(o),{n,bk:y.bk||o.bk||r.bk,q:y.q+q,koszt:y.koszt+kw+oplata});
+          kupione+=q}
+        else{const zdjete=Math.min(q,m.q),k=m.q?m.koszt*zdjete/m.q:0;if(m.q-zdjete>0)pok.set(o.c,{...m,q:m.q-zdjete,koszt:m.koszt-k});else pok.delete(o.c);
+          if(r.bk)return;zysk+=kw-oplata-k;r.zysk=kw-oplata-k;sprz+=q;if(m.bk)r.uw.push('Nie znam kosztu części tego towaru, więc zysk może być zawyżony.')}};
       if(f){r.stan='zrobione';ruszone=true;r.cena=f.kw/f.q;zapisz(f.q,f.kw,f.op);return r}
-      if(o.zr){r.stan='zrobione';r.reczne=!o.cg;if(o.cg){r.cg=true;r.bk=!!o.bk;r.m=o.m||null}ruszone=true;r.cena=o.cena||x?.cena||0;zapisz(o.q||0,(o.q||0)*r.cena,o.op!=null?o.op:kup&&t.auto?oplataLad(skrzynie(o.q||0,rozm,statek.box)):0);return r}
-      if(plan.od&&i<ost){r.stan='pominiete';return r}
+      if(o.zr){r.stan='zrobione';r.reczne=!o.cg;
+        // odhaczone ręcznie, ale towar jest w cargo: prawdziwa cena zakupu z dziennika zamiast ceny z listy
+        const wC=!o.cg&&kup?cargo.filter(y=>y.c===o.c&&y.t===p.t&&y.kw>0&&!y.nie):[],qC=wC.reduce((a,y)=>a+y.q,0);if(qC>0){const c=wC.reduce((a,y)=>a+y.kw,0)/qC,opl=wC.reduce((a,y)=>a+(y.op||0),0)*Math.min(1,(o.q||0)/qC);o={...o,cena:c,op:opl};r.zDz=1}
+        if(o.cg){dalej-=o.q||0;r.cg=true;r.bk=!!o.bk;r.m=o.m||null}ruszone=true;r.cena=o.cena||x?.cena||0;zapisz(o.q||0,(o.q||0)*r.cena,o.op!=null?o.op:kup&&t.auto&&o.q?oplataLad(skrzynie(o.q||0,rozm,statek.box)):0);return r}
+      if(i<ost||i===wej&&!kup&&!m.q){r.stan='pominiete';return r}
+      // przy pełnej ładowni nie ma tu nic do zrobienia, więc trasa idzie dalej sama
+      if(plan.od&&teraz==null&&ruszone&&kup&&cap-zajete()<=0){r.stan='pominiete';r.pelna=true;return r}
       if(plan.od&&teraz==null)teraz=i;
-      if(!x){r.uw.push(kup?'Nikt nie zgłosił, że to miejsce sprzedaje ten towar.':'Nikt nie zgłosił, że to miejsce skupuje ten towar.');return r}
+      // brak ceny nie zatrzymuje obliczeń: towar i tak zajmuje albo zwalnia miejsce, tylko zysk tego kroku jest nieznany
+      const cena=x?.cena||0;if(!x){r.bk=true;r.uw.push(kup?'Nikt nie zgłosił, że to miejsce sprzedaje ten towar.':'Nikt nie zgłosił, że to miejsce skupuje ten towar.')}
       if(kup){
-        if(mn>statek.box){r.uw.push(`Najmniejsza skrzynia ma ${mn} SCU, a ${statek.n} mieści skrzynie do ${statek.box} SCU.`);return r}
-        // bez podanej ilości: tyle, ile wejdzie, ile jest, na ile starczy pieniędzy i ile przyjmą dalsze skupy na tej trasie
-        const wolne=cap-suma(),dalej=kroki.filter(y=>y.k==='s'&&y.c===o.c&&(y.i>i||(y.i===i&&y.j>j))).map(y=>y.q||(of.get(`s-${y.t}-${o.c}`)?.ile??Infinity)),skup=dalej.length?Math.max(0,dalej.reduce((a,b)=>a+b,0)-m.q):Infinity;
-        const koszt=q=>q*x.cena+(t.auto&&q?oplataLad(skrzynie(q,rozm,statek.box)):0);
-        const lim=[[wolne,'ladownia'],[x.ile??Infinity,'zapas'],[skup,'skup']].sort((a,b)=>a[0]-b[0]);
-        let q=o.q||Math.min(lim[0][0],cap),ogr=o.q?null:lim[0][1];q-=q%mn;
-        if(!o.q&&koszt(q)>kasa){ogr='saldo';q=Math.max(0,Math.floor(kasa/x.cena));q-=q%mn;while(q>0&&koszt(q)>kasa)q-=mn}
-        q=Math.max(0,q);r.ogr=ogr;
-        if(o.q&&q!==o.q)r.uw.push(`Ten towar kupisz tylko w skrzyniach po ${mn} SCU, więc liczę ${q} SCU.`);
-        if(q>wolne)r.uw.push(`Ładownia ma wolne tylko ${wolne} SCU.`);
-        if(x.ile!=null&&q>x.ile)r.uw.push(x.ile?`Na stacji jest tylko ${x.ile} SCU.`:'Na stacji nie ma teraz tego towaru.');
-        const opl=koszt(q)-q*x.cena;if(o.q&&koszt(q)>kasa)r.uw.push('Nie starczy na to pieniędzy.');
-        if(!q&&!o.q)r.uw.push({ladownia:'Ładownia jest już pełna. Zmniejsz ilość innego towaru.',zapas:'Na stacji nie ma teraz tego towaru.',skup:'Skup na tej trasie nie przyjmie już tego towaru.',saldo:'Nie starczy na to pieniędzy.'}[ogr]);
-        zapisz(q,q*x.cena,opl);kasa-=q*x.cena+opl;min=Math.min(min,kasa);
+        if(mn>statek.box)r.uw.push(`Najmniejsza skrzynia ma ${mn} SCU, a ${statek.n} mieści skrzynie do ${statek.box} SCU.`);
+        else if(o.q&&o.q%mn)r.uw.push(`Ten towar kupisz tylko w skrzyniach po ${mn} SCU.`);
+        const koszt=q=>q*cena+(t.auto&&q?oplataLad(skrzynie(q,rozm,statek.box)):0),wolne=Math.max(0,cap-zajete());let q=Math.min(o.q||Infinity,wolne);r.ogr=o.q?null:'ladownia';
+        if(!wolne)r.uw.push('Ładownia jest już pełna. Zmniejsz ilość innego towaru.');
+        else if(o.q>wolne)r.uw.push(`Ładownia ma wolne tylko ${wolne} SCU.`);
+        if(koszt(q)>kasa){
+          if(o.q)r.uw.push('Nie starczy na to pieniędzy.');
+          else{r.ogr='saldo';q=cena?Math.max(0,Math.min(q,Math.floor(kasa/cena))):0;while(q>0&&koszt(q)>kasa)q--;if(!q)r.uw.push('Nie starczy na to pieniędzy.')}
+        }
+        if(!o.q)r.max=true;else if(x?.ile!=null&&q>x.ile)r.uw.push(x.ile?`Ostatnio było tu tylko ${x.ile} SCU.`:'Ostatnio nie było tu tego towaru.');
+        const kw=q*cena,opl=koszt(q)-kw;zapisz(q,kw,opl);kasa-=kw+opl;min=Math.min(min,kasa);
       }else{
-        const q=o.q||Math.min(m.q,x.ile??Infinity);r.ogr=o.q?null:x.ile!=null&&x.ile<m.q?'skup':null;
+        const q=o.q||m.q,q2=Math.min(q,m.q);r.ogr=null;
         if(!m.q)r.uw.push(kroki.some(y=>y.k==='s'&&y.c===o.c&&(y.i<i||(y.i===i&&y.j<j)))?'Wszystko sprzedajesz wcześniej. Żeby coś tu zostało, wpisz tam mniejszą ilość.':'W tym miejscu trasy nie masz tego towaru na pokładzie.');
         else if(q>m.q)r.uw.push(`Na pokładzie będzie tylko ${m.q} SCU, więc tyle liczę.`);
-        if(x.ile!=null&&m.q&&(x.ile<m.q&&!o.q||q>x.ile))r.uw.push(x.ile?`Skup przyjmie tylko ${x.ile} SCU.`:'Skup jest pełny i nie przyjmie tego towaru.');
-        const q2=Math.min(q,m.q);zapisz(q2,q2*x.cena,0);kasa+=q2*x.cena;
+        if(x?.ile!=null&&x.ile<q2&&!(x.ja?.at>x.at))r.skup=x.ile; // sama informacja; własna sprzedaż po tym zgłoszeniu ją unieważnia
+        zapisz(q2,q2*cena,0);kasa+=q2*cena;
       }
-      if(r.q){if(t.auto){r.lad=czasLad(skrzynie(r.q,rozm,statek.box));sek+=r.lad}else znany=false}
-      if(Date.now()-x.at>3*DOBA)r.uw.push(`Zgłoszenie sprzed ${Math.round((Date.now()-x.at)/DOBA)} dni.`);
+      if(r.q){if(t.auto){r.lad=kup||ROZLADUNEK?czasLad(skrzynie(r.q,rozm,statek.box)):0;sek+=r.lad}else znany=false}
       return r;
     });
     return {t:p.t,n:t.n,pl:t.pl,sys:t.sys,auto:t.auto,dyst:d,lot:L,uw,op,suma:suma(),lad:[...pok].map(([c,x])=>({c,n:x.n,q:x.q}))};
   });
-  const cz=czasTrasy(wyn,prz);
+  // pętla, która nie kończy się tam, gdzie zaczyna, ma jeszcze powrót na pierwszy przystanek
+  const petla=jestPetla(plan),A=wyn.find(s=>s.t),Z=wyn.at(-1);let powrot=null;
+  if(petla&&A.t!==Z.t){const d=dyst(Z.t,A.t),L=A.sys===Z.sys?lot(d,wzor,statek.qs):null;powrot={t:A.t,n:A.n,dyst:d??null,lot:L??null};if(L==null)znany=false;else{sek+=L;droga+=d}}
+  const cW=wej>0?wyn.slice(wej):wyn,cz=czasTrasy(powrot?[...cW,{...A,op:[],dyst:powrot.dyst,lot:powrot.lot}]:cW,prz);
   return {p:wyn,czas:cz,naGodz:cz.sek&&sprz?zysk/cz.sek*3600:null,zysk,sprz,kupione,wklad:budzet-min,sek:znany&&sek?sek:null,godz:znany&&sek&&sprz?zysk/sek*3600:null,dyst:droga,reszta:[...pok].map(([,x])=>({n:x.n,q:x.q})),
-    od:plan.od||null,ruszone,teraz,koniec:!!plan.od&&teraz==null&&kroki.length>0,cap};
+    petla,kurs:plan.kurs||1,razem:plan.razem||0,powrot,od:plan.od||null,obce:obceN,ruszone,teraz,wej:wej>0?wej:null,koniec:!!plan.od&&teraz==null&&kroki.length>0,cap};
 }

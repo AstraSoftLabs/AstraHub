@@ -1,4 +1,4 @@
-// Lokalne centrum dowodzenia: odczytuje oficjalną telemetrię Star Citizen i podaje panel pod http://127.0.0.1:8787
+// Astra Hub, lokalny panel: odczytuje oficjalną telemetrię Star Citizen i podaje panel pod http://127.0.0.1:8787
 // Bez zależności. Tylko odczyt: program nie wysyła żadnych akcji do gry. Dane z telemetrii zostają na tym komputerze (folder dane/).
 import http from 'node:http';
 import http2 from 'node:http2';
@@ -13,10 +13,11 @@ import {kioski} from './kiosk.mjs';
 import {poAngielsku,daneEn,czyEn} from './jezyk.mjs';
 import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,TRASY} from './automat.mjs';
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
-import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku} from './plan.mjs';
+import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku,jestPetla,nastepnyKurs} from './plan.mjs';
 import {mapy} from './mapa.mjs';
+import {aktualizacje} from './aktualizacja.mjs';
 import {frakcje} from './frakcje.mjs';
-import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny} from './trasy.mjs';
+import {trasy,TERMINALE,CELE,ZAPAS,RAFT,pewny,ROZLADUNEK} from './trasy.mjs';
 
 const DIR=path.dirname(fileURLToPath(import.meta.url));
 const PORT=+process.env.CENTRUM_PORT||8787, GRA=+process.env.SC_PORT||2942;
@@ -27,11 +28,11 @@ if(await zajety()){
   try{execFileSync('powershell.exe',['-NoProfile','-Command',`
 $o=(Get-NetTCPConnection -LocalPort ${PORT} -State Listen).OwningProcess|Select-Object -First 1
 $p=Get-CimInstance Win32_Process -Filter "ProcessId=$o"
-if($p.Name -eq 'node.exe' -and $p.CommandLine -like '*centrum-lokalne*serwer.mjs*'){
+if(($p.Name -eq 'node.exe' -or $p.Name -eq 'Astra Hub.exe') -and $p.CommandLine -like '*centrum-lokalne*serwer.mjs*'){
   $r=Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)"
-  if($r.Name -eq 'cmd.exe' -and $r.CommandLine -like '*Uruchom centrum.cmd*'){Stop-Process -Id $r.ProcessId -Force}
+  if($r.Name -eq 'cmd.exe' -and ($r.CommandLine -like '*Uruchom centrum.cmd*' -or $r.CommandLine -like '*Astra Hub.cmd*')){Stop-Process -Id $r.ProcessId -Force}
   Stop-Process -Id $o -Force -ErrorAction SilentlyContinue
-}`],{stdio:'ignore',timeout:20e3})}catch{}
+}`],{stdio:'ignore',timeout:20e3,windowsHide:true})}catch{}
   for(let i=0;i<20&&await zajety();i++)await new Promise(r=>setTimeout(r,250));
 }
 const DATA=process.env.CENTRUM_DANE||path.join(DIR,'dane');
@@ -211,7 +212,7 @@ async function synchro(){
   await kupiec.swieze().catch(()=>{});
   h=nazwij(h);const nn=h.filter(e=>!e.c).length;
   if(db['state/ask'])return {error:'Najpierw odpowiedz na pytanie o ostatnią zmianę salda.'};
-  const w=synchronizuj(db,h.map(e=>({...e,mie:e.mie||(e.c?kupiec.stacjaPoCenie(e.c,e.kw/e.q,e.typ==='buy'):null)})),Date.now(),live.status==='ok'?live.bal:null);
+  const w=synchronizuj(db,h.map(e=>({...e,mie:e.mie||(e.c?kupiec.stacjaPoCenie(e.c,e.kw/e.q,e.typ==='buy'):null)})),Date.now(),live.status==='ok'?live.bal:null,logGry.niepewne()||[]);
   if(w){fs.copyFileSync(F_DB,path.join(DATA,'dziennik-przed-synchronizacja.json'));h.forEach(e=>pamiec.uzyte.add(e.id));zapisz(w.db)}
   const p=przyjmij(),S=db['state/main'],r=trasaTeraz();
   return {rev,dopisane:w?.dopisane||0,poprawione:w?.poprawione||0,nieznane:nn,hold:S.hold||0,ladunek:p?.c||null,c:S.hold?r.l[S.step<2?0:1]?.c:null};
@@ -235,7 +236,7 @@ setInterval(()=>{
 setInterval(()=>{
   try{
     const h=logGry.handel(),S=db['state/main'];if(!h||!S)return;
-    const L=licznik(h,Date.now()),p=S.lad;if(!L||p&&p.od===L.od&&p.do===L.do&&p.buy===L.buy)return;
+    const L=licznik(h,Date.now()),p=S.lad;if(p&&!p.buy&&!ROZLADUNEK){zapisz({...db,'state/main':{...S,lad:L}});return}if(!L||p&&p.od===L.od&&p.do===L.do&&p.buy===L.buy)return;
     zapisz({...db,'state/main':{...S,lad:L}});
   }catch(e){console.error('Licznik:',e.message)}
 },500);
@@ -246,15 +247,10 @@ const mapa=mapy(path.join(DATA,'uex'));
 let uexLast=0;
 const dopisz=()=>{const n=kupiec.uzupelnij(db);if(n)zapisz(n.next);return n?.nowe||0};
 async function ceny(){
-  if(Date.now()-uexLast<6e4)return {error:'Ceny można odświeżać raz na minutę.'};
-  uexLast=Date.now();await kupiec.swieze(0);return {nowe:dopisz()};
+  if(Date.now()-uexLast<6e4)return {error:'Ceny można odświeżać raz na minutę.',zr:kupiec.zrodla};
+  uexLast=Date.now();const zr=await kupiec.odswiez();return {nowe:kupiec.dane?dopisz():0,zr};
 }
-let scttLast=0;
-async function cenySctt(){
-  if(Date.now()-scttLast<6e4)return {error:'SC Trade Tools można odświeżać raz na minutę.'};
-  scttLast=Date.now();const w=await kupiec.zSctt();dopisz();return w;
-}
-const statekTras=()=>db['state/main']?.statek||RAFT;
+const statekTras=()=>db['state/main']?.statek||RAFT,idTras=()=>statekTras().id||'ARGO_RAFT';
 async function listaTras(q){
   const at=kupiec.at;let blad=false;
   await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
@@ -265,8 +261,8 @@ async function listaTras(q){
 // ---------- Handel 2.0: oferty wszystkich zasobów i własna trasa z wieloma przystankami
 async function swiezeOferty(){
   const at=kupiec.at;let blad=false;await kupiec.swieze().catch(()=>{blad=true});if(kupiec.at!==at)dopisz();
-  const d=kupiec.dane;if(!d)return {blad,at:0,T:{},C:{},O:[],tr:[]};
-  const tr=ustal(transakcje(db,d.T,d.C),d.P);return {blad,at:d.at,zr2:d.zr2||null,T:d.T,C:d.C,tr,O:oferty(d.P,tr,kiosk.H)};
+  const d=kupiec.dane;if(!d)return {blad,zr:kupiec.zrodla,at:0,T:{},C:{},O:[],tr:[]};
+  const tr=ustal(transakcje(db,d.T,d.C),d.P);return {blad,zr:kupiec.zrodla,at:d.at,zr2:d.zr2||null,T:d.T,C:d.C,tr,O:oferty(d.P,tr,kiosk.H)};
 }
 // ---------- własny odczyt zapasu z kiosku; działa dopiero po włączeniu w panelu
 const miejsce=(f,n)=>Object.defineProperty(f,'n',{value:n});
@@ -284,20 +280,29 @@ async function zasoby(){
 }
 // aktualne cargo statku; liczone od nowa tylko po zmianie dziennika, cen albo listy skrzyń z kiosku
 let carK='',car=null;
-function mojeCargo(){const s=logGry.cargo(),k=[rev,kupiec.at,s?.t,s?.n].join();if(k!==carK){carK=k;car=cargo(db,kupiec.dane||{},s)}return car}
+function mojeCargo(){const s=logGry.cargo(),st=idTras(),k=[rev,kupiec.at,s?.t,s?.n,s?.st,st].join();if(k!==carK){carK=k;car=cargo(db,kupiec.dane||{},s,null,st)}return car}
 async function doTrasy(){
   await synchro().catch(()=>{});await kupiec.swieze().catch(()=>{});if(!kupiec.dane)return {error:'Nie udało się pobrać listy stacji. Spróbuj za chwilę.'};
-  const byl=db['plany/teraz']||{n:'',od:null,p:[]},p=zCargo(byl,db,kupiec.dane,logGry.cargo()),zmiana=JSON.stringify(p)!==JSON.stringify(byl);
+  const byl=db['plany/teraz']||{n:'',od:null,p:[]},p=zCargo(byl,db,kupiec.dane,logGry.cargo(),idTras(),statekTras().cap),zmiana=JSON.stringify(p)!==JSON.stringify(byl);
   if(zmiana)zapisz({...db,'plany/teraz':p});return {rev,zmiana,ile:mojeCargo().ile};
 }
+// pętla: po skończonym kursie od razu zaczyna się następny, także gdy okno panelu pokazuje inną zakładkę
+let kursK='';
+function kursy(sila=false){
+  const d=kupiec.dane,p=db['plany/teraz'],k=rev+'|'+kupiec.at;if(!d||!p?.od||!jestPetla(p)||!sila&&k===kursK)return false;kursK=k;
+  const tr=ustal(transakcje(db,d.T,d.C),d.P),ctx={T:d.T,C:d.C,O:oferty(d.P,tr,kiosk.H),tr,cargo:mojeCargo().l,dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:1e10};
+  let n=p;for(let i=0;i<50;i++){const x=nastepnyKurs(n,ctx,sila&&!i);if(!x)break;n=x}
+  if(n===p)return false;zapisz({...db,'plany/teraz':n});return true;
+}
+setInterval(()=>{try{kursy()}catch(e){console.error('Pętla:',e.message)}},500);
 const mojePrzeloty=w=>przeloty(ustal(transakcje(db,w.T,w.C,true),kupiec.dane?.P||[]));
 // zapisane trasy: zysk przy obecnych cenach i zapasach oraz średni czas
 async function zapisaneTrasy(q){
   const l=Object.entries(db).filter(([k,x])=>k.startsWith('plany/')&&k!=='plany/teraz'&&x?.p?.length),w=await swiezeOferty(),b=q.get('budzet'),S=db['state/main'],statek=statekTras();
   kupiec.zmierz([54,...new Set(l.flatMap(([,x])=>x.p.map(s=>s.t)).filter(i=>w.T[i]))]);
   const budzet=b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):S?.bal==null?1e10:doWydania(S),prz=mojePrzeloty(w);
-  return {licze:kupiec.mierzy,r:Object.fromEntries(l.map(([k,x])=>{const r=policzPlan({...x,od:null},{...w,tr:[],prz,dyst:kupiec.dyst,wzor:kupiec.wzor,statek,budzet}),ogr=new Set(r.p.flatMap(s=>s.op.filter(o=>o.k==='k').map(o=>o.ogr)));
-    return [k,{zysk:r.zysk,sprz:r.sprz,kup:r.kupione,wklad:r.wklad,czas:r.czas,godz:r.naGodz,cap:r.cap,ogr:['saldo','zapas','skup'].find(o=>ogr.has(o))||null,reszta:r.reszta.reduce((a,y)=>a+y.q,0)}]}))};
+  return {licze:kupiec.mierzy,r:Object.fromEntries(l.map(([k,x])=>{const r=policzPlan({...x,od:null},{...w,tr:[],prz,dyst:kupiec.dyst,wzor:kupiec.wzor,statek,budzet}),op=r.p.flatMap(s=>s.op),ogr=new Set(op.map(o=>o.ogr)),zap=op.filter(o=>o.k==='k').reduce((a,o)=>a+(o.ile??Infinity),0);
+    return [k,{zysk:r.zysk,sprz:r.sprz,kup:r.kupione,wklad:r.wklad,czas:r.czas,godz:r.naGodz,cap:r.cap,ogr:ogr.has('saldo')?'saldo':null,zap:zap<r.cap?zap:null,reszta:r.reszta.reduce((a,y)=>a+y.q,0)}]}))};
 }
 async function mojPlan(q){
   // przyklad=towar,skąd,dokąd: trasa pokazywana w samouczku, nigdzie nie zapisywana
@@ -305,7 +310,7 @@ async function mojPlan(q){
   const plan=pr?{n:'',od:null,p:[['k',pr[1]],['s',pr[2]]].map(([k,t])=>({t,op:[{k,c:pr[0],q:null}]}))}:db['plany/teraz'];if(!plan?.p?.length)return {p:[]};
   const w=await swiezeOferty(),ids=[...new Set(plan.p.map(x=>x.t))].filter(i=>w.T[i]);kupiec.zmierz([54,...ids]);
   const b=q.get('budzet'),S=db['state/main'];
-  return {...policzPlan(plan,{...w,prz:mojePrzeloty(w),dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
+  return {...policzPlan(plan,{...w,cargo:pr?[]:mojeCargo().l,prz:mojePrzeloty(w),dyst:kupiec.dyst,wzor:kupiec.wzor,statek:statekTras(),budzet:b!=null&&b!==''?Math.min(1e10,Math.max(0,+b||0)):doWydania(S)}),blad:w.blad,licze:kupiec.mierzy};
 }
 
 // ---------- transakcje i statki: lista do przejrzenia po jednej, z podpowiedzią z logu gry
@@ -395,6 +400,8 @@ const HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://media.starcitizen.tools; frame-ancestors 'none'";
 const send=(res,c,b,t='application/json')=>{res.writeHead(c,{'content-type':t+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':CSP});res.end(t==='application/json'?JSON.stringify(b):b)};
 const body=req=>new Promise((ok,no)=>{let s='';req.setEncoding('utf8');req.on('data',d=>{s+=d;if(s.length>2e6){no(Error('za duże'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch(e){no(e)}});req.on('error',no)});
+let ustawienia=null;
+const strPrzenies=en=>`<!doctype html><html lang="${en?'en':'pl'}"><meta charset="utf-8"><title>Astra Hub</title><style>body{margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#070c1c;color:#dfe8ff;font:20px "Segoe UI",sans-serif}</style><p id="p">${en?'Moving your settings to the app…':'Przenoszę ustawienia do aplikacji…'}</p><script>fetch('/api/ustawienia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(Object.entries(localStorage)))}).then(r=>{if(!r.ok)throw 0;document.getElementById('p').textContent='${en?'Your settings are now in the app. You can close this tab.':'Ustawienia są już w aplikacji. Możesz zamknąć tę kartę.'}'}).catch(()=>{document.getElementById('p').textContent='${en?'The settings could not be moved. You can set them again in the app.':'Nie udało się przenieść ustawień. Możesz ustawić je ponownie w aplikacji.'}'})</script></html>`;
 const srv=http.createServer(async(req,res)=>{
   try{
     if(!HOSTS.has(req.headers.host))return send(res,403,{error:'host'});
@@ -402,16 +409,19 @@ const srv=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       const en=czyEn(req.headers.cookie); // język wybrany w panelu
       if(u==='/'){
-        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/postac.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
+        const h=fs.readFileSync(path.join(DIR,'..','centrum-dowodzenia.html'),'utf8').replace('<body>','<body>\n<script src="/jezyk.js"></script>\n<script src="/lokalne.js"></script>\n<script src="/zakladki.js"></script>\n<script src="/handel.js"></script>\n<script src="/aktualizuj.js"></script>\n<script src="/zasoby.js"></script>\n<script src="/statystyki.js"></script>\n<script src="/mapa.js"></script>\n<script src="/hangar.js"></script>\n<script src="/postac.js"></script>\n<script src="/narzedzia.js"></script>\n<script src="/samouczek.js"></script>');
         return send(res,200,en?poAngielsku(h,'html'):h,'text/html');
       }
-      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/samouczek.js','/zegar.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
+      if(['/lokalne.js','/zakladki.js','/handel.js','/zasoby.js','/statystyki.js','/mapa.js','/hangar.js','/postac.js','/samouczek.js','/zegar.js','/aktualizuj.js'].includes(u)){const t=fs.readFileSync(path.join(DIR,u.slice(1)),'utf8');return send(res,200,en?poAngielsku(t,u.slice(1,-3)):t,'text/javascript')}
       if(u==='/jezyk.js')return send(res,200,fs.readFileSync(path.join(DIR,'jezyk.js'),'utf8').replace('/*DANE*/null',()=>en?JSON.stringify(daneEn()):'null'),'text/javascript');
       if(u==='/narzedzia.js'){ // lista narzędzi ma jedno źródło: panel-narzedzi.html
         const p=fs.readFileSync(path.join(DIR,'..','panel-narzedzi.html'),'utf8'),a=p.indexOf('const C={'),b=p.indexOf('const V=');if(a<0||b<a)throw Error('panel-narzedzi.html');
         const t=fs.readFileSync(path.join(DIR,'narzedzia.js'),'utf8').replace('/*DANE*/',()=>p.slice(a,b));return send(res,200,en?poAngielsku(t,'narzedzia'):t,'text/javascript');
       }
       if(u==='/centrum-lokalne/tlo.jpg'){res.writeHead(200,{'content-type':'image/jpeg','cache-control':'max-age=86400','x-content-type-options':'nosniff'});return res.end(fs.readFileSync(path.join(DIR,'tlo.jpg')))}
+      // jednorazowe przeniesienie ustawień z przeglądarki do okna aplikacji (okno.cjs)
+      if(u==='/przenies')return send(res,200,strPrzenies(en),'text/html');
+      if(u==='/api/ustawienia')return send(res,200,ustawienia||{});
       if(u==='/api/statki')return send(res,200,(await flota.katalog()).map(({id,name,concept})=>({id,name,concept})));
       if(u==='/api/statek'){const s=await flota.szczegoly(new URL(req.url,URL0).searchParams.get('id'));return s?send(res,200,s):send(res,404,{error:'Nie ma tego statku w bazach.'})}
       if(u==='/api/trasy')return send(res,200,await listaTras(new URL(req.url,URL0).searchParams));
@@ -427,13 +437,15 @@ const srv=http.createServer(async(req,res)=>{
       if(u==='/api/mapa')return send(res,200,await mapa.galaktyka());
       if(u==='/api/mapa/uklad'){const w=await mapa.uklad(String(new URL(req.url,URL0).searchParams.get('k')||''));return send(res,w?200:404,w||{error:'brak'})}
       if(u==='/api/db')return send(res,200,{rev,docs:db});
-      if(u==='/api/live')return send(res,200,{stara:stara(),rev,auto:1,kiosk:kiosk.stan(),cargo:mojeCargo(),stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live});
+      if(u==='/api/aktualizacja')return send(res,200,akt.szczegoly());
+      if(u==='/api/live')return send(res,200,{akt:akt.stan(),stara:stara(),rev,auto:1,kiosk:kiosk.stan(),cargo:mojeCargo(),stan,log:logGry.stan(),live:live.status==='ok'&&Date.now()-last>5000?{status:'cisza'}:live.status==='ok'?{...live,lot:logGry.lot()}:live});
       return send(res,404,{error:'brak'});
     }
     // zapis tylko z własnej strony panelu
     const o=req.headers.origin;
     if(req.method!=='POST'||!o||!HOSTS.has(o.replace('http://',''))||!req.headers['content-type']?.startsWith('application/json'))return send(res,403,{error:'odmowa'});
     const b=await body(req);
+    if(u==='/api/ustawienia'){ustawienia={en:czyEn(req.headers.cookie),dane:Object.fromEntries(Object.entries(b).filter(([k,v])=>/^(sc|centrum)-[\w-]{1,40}$/.test(k)&&typeof v==='string'))};return send(res,200,{ok:1})}
     if(u==='/api/db'){
       if(!Array.isArray(b.ops)||!b.ops.every(([p,d])=>/^(state|prices|log|tasks|ships|routes|plany)\/[\w-]{1,60}$/.test(p)&&(d===null||typeof d==='object')))return send(res,400,{error:'dane'});
       if(b.rev!==rev)return send(res,409,{error:'Dane zmieniły się w międzyczasie. Wczytałem nowe, powtórz ostatnią zmianę.'});
@@ -475,14 +487,19 @@ const srv=http.createServer(async(req,res)=>{
       if(p)fs.writeFileSync(F_PASS,p);else fs.rmSync(F_PASS,{force:true});
       pass=p;live={status:'czeka'};connect();return send(res,200,{ok:true});
     }
-    if(u==='/api/sctt')return send(res,200,await cenySctt().catch(e=>{console.error('SC Trade Tools:',e.message);return {error:'SC Trade Tools nie odpowiada. Spróbuj za minutę.'}}));
+    if(u==='/api/aktualizuj'){const w=akt.zainstaluj();return send(res,w.error?400:200,w)}
+    if(u==='/api/aktualizacja'){if(b.widziane)akt.widziane();else await akt.sprawdz();return send(res,200,akt.szczegoly())}
+    if(u==='/api/kurs')return send(res,200,{zmiana:kursy(true),rev});
     if(u==='/api/ceny')return send(res,200,await ceny().catch(()=>({error:'UEX nie odpowiada. Spróbuj za minutę.'})));
     send(res,404,{error:'brak'});
   }catch(e){if(!res.headersSent)send(res,500,{error:'Błąd serwera'});}
 });
+// okno aplikacji uruchomi się od nowa z podmienionymi plikami
+const akt=aktualizacje({KAT:path.join(DIR,'..'),DATA,okno:!!process.send,zajete:()=>live.qt?.state===4||!!kiosk.stan()?.czyta,gotowe:()=>process.send?.({akt:1})});
+if(process.send)process.once('disconnect',()=>process.exit()); // okno aplikacji zamknięte: serwer kończy się razem z nim
 const otworz=()=>{if(!process.env.CENTRUM_CICHO)exec(`start "" "${URL0}"`)};
 srv.on('error',e=>{
   if(e.code==='EADDRINUSE'){console.error(`Port ${PORT} zajmuje inny program albo poprzednie okno centrum. Zamknij je i uruchom ponownie.`);process.exit(1)}
   else{console.error(e.message);process.exit(1)}
 });
-srv.listen(PORT,'127.0.0.1',()=>{console.log(`Centrum dowodzenia: ${URL0}\nNie zamykaj tego okna podczas gry. Zamknięcie okna wyłącza panel.\nKeep this window open while you play. Closing it stops the panel.`);otworz()});
+srv.listen(PORT,'127.0.0.1',()=>{console.log(`Astra Hub: ${URL0}\nNie zamykaj tego okna podczas gry. Zamknięcie okna wyłącza panel.\nKeep this window open while you play. Closing it stops the panel.`);otworz()});

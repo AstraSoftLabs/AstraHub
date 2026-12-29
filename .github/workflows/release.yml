@@ -9,27 +9,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Sprawdź numer wersji (używa go automatyczna aktualizacja)
+        run: test "v$(node -p "require('./centrum-lokalne/wersja.json').w")" = "$GITHUB_REF_NAME"
+      - name: Sprawdź patchnotes (każde wydanie musi je mieć, PL i EN)
+        run: |
+          for f in PATCHNOTES.md PATCHNOTES.en.md; do
+            awk -v w="## ${GITHUB_REF_NAME#v}" '$0==w{s=1;next} /^## /{s=0} s&&/^- /{n++} END{exit !n}' "$f" || { echo "Brak opisu wersji w $f"; exit 1; }
+          done
       - name: Zbuduj ZIP
         run: >
-          git archive --format=zip --prefix="Centrum dowodzenia Star Citizen/"
-          -o Centrum-dowodzenia-Star-Citizen.zip HEAD
+          git archive --format=zip --prefix="Astra Hub/"
+          -o Astra-Hub.zip HEAD
           INSTRUKCJA.txt centrum-dowodzenia.html panel-narzedzi.html centrum-lokalne
       - name: Pobierz instalator z gałęzi "instalator" i sprawdź sumę
         run: |
           git fetch --depth=1 origin instalator
-          git show FETCH_HEAD:Centrum-dowodzenia-Star-Citizen.msi > Centrum-dowodzenia-Star-Citizen.msi
+          # MSI ma ponad 100 MB, a tyle wynosi limit pliku w repozytorium, dlatego leży tam w częściach Astra-Hub.msi.aa, .ab…
+          for f in $(git ls-tree --name-only FETCH_HEAD | grep '^Astra-Hub\.msi\.' | sort); do git show "FETCH_HEAD:$f"; done > Astra-Hub.msi
           sha256sum -c instalator.sha256
       - name: Opublikuj
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo 'Pobierz **Centrum-dowodzenia-Star-Citizen.msi** i kliknij go dwa razy. Nic więcej nie trzeba instalować.'
+            echo 'Pobierz **Astra-Hub.msi** i kliknij go dwa razy. Nic więcej nie trzeba instalować.'
             echo
             echo 'Plik ZIP jest dla osób, które mają Node.js 22 lub nowszy. Potrzebne: Windows 10 lub 11, Star Citizen Alpha 5.0 lub nowsza. Szczegóły są w pliku INSTRUKCJA.txt.'
           } > opis.md
           node .github/opis.mjs "$GITHUB_REF_NAME" opis.md > opis-wydania.md
-          gh release create "$GITHUB_REF_NAME" Centrum-dowodzenia-Star-Citizen.msi Centrum-dowodzenia-Star-Citizen.zip --verify-tag --latest --title "Centrum dowodzenia ${GITHUB_REF_NAME#v}" --notes-file opis-wydania.md
+          gh release create "$GITHUB_REF_NAME" Astra-Hub.msi Astra-Hub.zip --verify-tag --latest --title "Astra Hub ${GITHUB_REF_NAME#v}" --notes-file opis-wydania.md
       - name: Sprawdź opublikowane pliki i usuń gałąź tymczasową
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,5 +45,5 @@ jobs:
           mkdir kontrola
           gh release download "$GITHUB_REF_NAME" --dir kontrola
           (cd kontrola && sha256sum -c ../instalator.sha256)
-          cmp Centrum-dowodzenia-Star-Citizen.zip kontrola/Centrum-dowodzenia-Star-Citizen.zip
+          cmp Astra-Hub.zip kontrola/Astra-Hub.zip
           git push origin --delete instalator

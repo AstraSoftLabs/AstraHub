@@ -4,6 +4,35 @@
 
 Downloads are on the [releases page](https://github.com/boo314/StarCitizenCommandCenter/releases). You run the installer of a newer version the same way as the first one.
 
+## 2026.12.29
+
+The panel is now called **Astra Hub** and runs as its own app instead of in the browser. You need to install this version by hand. The hub will tell you about the next ones itself.
+
+**New**
+- **Its own window and icon.** The “Astra Hub” icon starts the app, and closing the window stops the whole panel. Data from the previous version stays, and your settings move over on the first start.
+- **Updates with one click.** The hub checks for new versions at startup and every 6 hours, shows what changed and installs the update when you confirm. If the new version does not start, the previous one comes back.
+- **Route loop.** When a run is finished, the next one starts by itself. You can see the run number and the profit from earlier runs.
+- **Cargo and fuel in the top bar.** Cargo hold use for each ship, plus hydrogen and quantum fuel, with a warning when there is not enough for the jump.
+- **Notification panel and new sounds.** Separate sounds for the end of a flight, the end of loading and each stage of the kiosk reading. You can turn each one off in the settings.
+- **Your ship on the map during a jump,** with a countdown to the destination.
+- **Names for saved routes.** You can also overwrite a route you loaded.
+- **Drag stops** with the mouse, also while a route is running.
+
+**Changes**
+- A route starts with an empty hold, and an empty amount when buying means all the free space. Stock and demand are only information.
+- Unloading no longer has a timer and does not count towards route time, because it does not block the ship in the game right now.
+- Prices from other players are orange and yours are yellow. Your data also shows how many days old it is.
+- The stop you are at is marked “You are here”, and finished steps say “Bought” or “Sold”.
+- “Refresh prices” shows how many sources answered. The large game panel in Trade appears only when it is needed.
+- Under “Trade”, Character shows the profit on sales and the value of unsold goods.
+- The panel is 5% larger, and all tooltips look the same.
+
+**Fixes**
+- A purchase rejected by the kiosk no longer ends up in your cargo.
+- “Sync cargo” fills in the purchase at the right stop instead of adding it at the start of the route.
+- A kiosk reading no longer changes the date of other players’ reports.
+- The end-of-flight notification gives the exact place.
+
 ## 2026.12.28.3
 
 Rebuilt Character and Tools tabs. Both are now visible to everyone.
