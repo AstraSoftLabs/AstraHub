@@ -1,5 +1,5 @@
 ﻿ASTRA HUB (dawniej Centrum dowodzenia Star Citizen)
-Wersja 2026.12.29, dla Star Citizen Alpha 5.0 lub nowszej
+Wersja 1.0.0, dla Star Citizen Alpha 5.0 lub nowszej
 
 Aplikacja dla Windows, która czyta dane z gry i pomaga w handlu:
 proponuje trasy, liczy zysk, pilnuje paliwa, odlicza lot i załadunek.

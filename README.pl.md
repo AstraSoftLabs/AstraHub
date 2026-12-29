@@ -70,7 +70,7 @@ Wypchnięcie znacznika `v*` (np. `v2026.12.30`) uruchamia `.github/workflows/rel
 
 Instalator robi `budowa/zrob-msi.py`. Electrona pobiera z jego oficjalnego wydania i sprawdza sumą z `budowa/electron.json`. Samo budowanie, bez publikowania, można uruchomić ręcznie w zakładce Actions.
 
-Numer wydania zawsze ma datę, bo aktualizacja porównuje numery. Nazwę, np. „1.0”, podaje się w `PATCHNOTES.md` w pierwszym wierszu pod numerem: `**Astra Hub 1.0**`. Wydanie dostanie wtedy tytuł „Astra Hub 1.0 (2026.12.30)”.
+Od 1.0.0 wersje mają numery `główna.mniejsza.poprawka`. Wcześniejsze miały w numerze datę i hub traktuje je jako starsze.
 
 ## Licencja
 

@@ -4,6 +4,23 @@
 
 Downloads are on the [releases page](https://github.com/AstraSoftLabs/AstraHub/releases). You run the installer of a newer version the same way as the first one.
 
+## 1.0.0
+
+The first full version of Astra Hub. The project has a new address: [AstraSoftLabs/AstraHub](https://github.com/AstraSoftLabs/AstraHub). From this version on, the hub looks for updates there.
+
+**New**
+- **Cargo hold drawing.** The cargo window shows how the crates fit in your ship. Each commodity has its own colour.
+- **Privacy policy.** At the bottom of Settings you can read what the hub reads, how the kiosk reader works and what the hub connects to online. AstraSoft receives no data from you.
+- **Footer in Settings:** version, production date and a link to GitHub.
+- **Turn off the number next to the bell.** Notifications still go to the list.
+- **Player guide in English** in the INSTRUCTIONS.txt file.
+
+**Changes**
+- The typeface is now part of the app, so the hub no longer connects to Google.
+- The code has an open MIT license.
+- The installer is built on GitHub from the public code. Before each release it is installed and started on a clean Windows system.
+- Versions are now numbered 1.0.0, 1.0.1 and so on, instead of using the date.
+
 ## 2026.12.29
 
 The panel is now called **Astra Hub** and runs as its own app instead of in the browser. You need to install this version by hand. The hub will tell you about the next ones itself.

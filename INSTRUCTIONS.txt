@@ -1,5 +1,5 @@
 ﻿ASTRA HUB
-Version 2026.12.29, for Star Citizen Alpha 5.0 or newer
+Version 1.0.0, for Star Citizen Alpha 5.0 or newer
 
 A Windows app that reads data from the game and helps you trade:
 it suggests routes, works out profit, watches fuel and counts down flights

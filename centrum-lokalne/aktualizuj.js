@@ -13,7 +13,7 @@ $('uhf').insertAdjacentHTML('afterend','<div id="uak"><b>Aktualizacje</b><small 
 // stopka: kto to zrobił, wersja, data i kod źródłowy
 $('ustaw').firstElementChild.insertAdjacentHTML('beforeend','<footer id="usf"><b>Astra Hub</b><span>Stworzone przez AstraSoft</span><span id="usw"></span><span id="usp"></span><small>Nieoficjalny projekt fanowski, niezwiązany z Cloud Imperium Games. <a href="https://github.com/AstraSoftLabs/AstraHub" target="_blank" rel="noopener">Kod i wydania na GitHubie</a></small></footer>');
 {const s=$('sygnet').cloneNode(true);s.removeAttribute('id');s.removeAttribute('role');s.removeAttribute('aria-label');s.setAttribute('aria-hidden','true');$('usf').prepend(s)}
-async function stopka(){try{const {wyd:w}=await C.api('/api/aktualizacja');if(!w)return;$('usw').textContent=w.w?`Wersja ${w.n?`${w.n} (${w.w})`:w.w}`+(w.rob?' z nowszymi zmianami':''):'';$('usp').textContent=w.d?`Data produkcji: ${new Date(w.d+'T12:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}`:''}catch{}}
+async function stopka(){try{const {wyd:w}=await C.api('/api/aktualizacja');if(!w)return;$('usw').textContent=w.w?`Wersja ${w.w}`+(w.rob?' z nowszymi zmianami':''):'';$('usp').textContent=w.d?`Data produkcji: ${new Date(w.d+'T12:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})}`:''}catch{}}
 let S=null,trwa=false,blad='',szuka=false;
 const txt=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
 // lista zmian z wydania: nagłówki **…**, punkty „- ”, pogrubienia i linki jako zwykły tekst

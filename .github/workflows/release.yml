@@ -93,10 +93,8 @@ jobs:
             echo
             echo '**English:** download **Astra-Hub.msi** and double-click it. The ZIP file is for people who have Node.js 22 or newer. You need Windows 10 or 11 and Star Citizen Alpha 5.0 or newer. Details are in INSTRUCTIONS.txt.'
           } > opis.md
-          # nazwa wydania, np. „1.0”, z wersja.json; numer z datą zostaje, bo porównuje go aktualizacja
-          T=$(node -p "const w=require('./centrum-lokalne/wersja.json');w.n?w.n+' ('+w.w+')':w.w")
           node .github/opis.mjs "$GITHUB_REF_NAME" opis.md > opis-wydania.md
-          gh release create "$GITHUB_REF_NAME" Astra-Hub.msi Astra-Hub.zip --verify-tag --latest --title "Astra Hub $T" --notes-file opis-wydania.md
+          gh release create "$GITHUB_REF_NAME" Astra-Hub.msi Astra-Hub.zip --verify-tag --latest --title "Astra Hub ${GITHUB_REF_NAME#v}" --notes-file opis-wydania.md
       - name: Sprawdź opublikowane pliki
         env:
           GH_TOKEN: ${{ github.token }}
