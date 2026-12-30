@@ -93,8 +93,7 @@ const zywy=()=>PR?.f?null:C.live?.status==='ok'?C.live.veh:null;
 const dl=a=>`<dl class="hdl">${a.filter(Boolean).map(([k,v])=>`<div><dt>${E(k)}</dt><dd>${E(v)}</dd></div>`).join('')}</dl>`;
 function lewa(f){
   const v=zywy(),lg=C.docs['state/main']&&!PR?.f?C.log:null;
-  const nowe=[];if(v?.id&&!C.docs['ships/'+v.id])nowe.push({id:v.id,name:v.name,op:'Sterujesz nim teraz'});
-  for(const x of lg?.statki||[])if(!C.docs['ships/'+x.id]&&x.id!==v?.id&&!x.czyj)nowe.push({id:x.id,name:x.name,op:`${x.wyw||x.czyj===''?'Wywołany przez Ciebie':'Tylko prowadzony, mógł być cudzy'}, ostatnio ${kiedy(x.t)}`});
+  const nowe=lg||v?C.wykryte().map(x=>({id:x.id,name:x.name,op:x.id===v?.id?'Sterujesz nim teraz':`${x.wyw||x.czyj===''?'Wywołany przez Ciebie':'Tylko prowadzony, mógł być cudzy'}, ostatnio ${kiedy(x.t)}`})):[];
   $('zn').innerHTML=nowe.length?'<i data-dym="Nowy statek"></i>':'';
   if(!aktywna())return;
   set('hno',nowe.map(x=>`<div class="hka no"><h3>${E(x.name)}</h3><p>${E(x.op)}. Czyj to statek?</p><div class="flex">${[['own','Mój'],['rent','Wynajęty'],['no','Pomiń']].map(([o,t])=>`<button type="button" data-l="${E(x.id)}" data-n="${E(x.name)}" data-o="${o}" aria-label="${E(x.name)}: ${t}">${t}</button>`).join('')}</div></div>`).join(''));
@@ -197,6 +196,8 @@ str.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b|
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-szuf=hstr]')){TR=null;trK=null;rysTr();wczTr()}});
 
 // ---------- całość
+// statki widziane w grze, o których gracz jeszcze nie zdecydował; statki znanych innych graczy odpadają
+C.wykryte=()=>{const v=C.live?.status==='ok'?C.live.veh:null,w=v?.id?[{id:v.id,name:v.name}]:[];for(const x of C.log?.statki||[])if(x.id!==v?.id&&!x.czyj)w.push(x);return w.filter(x=>!C.docs['ships/'+x.id])};
 C.hangar=()=>{
   if(!H.gotowe||!C.docs)return;const f=flota(),v=zywy();
   if(!f.some(x=>x.id===U.wyb))U.wyb=(f.find(x=>x.id===v?.id)||f.find(x=>x.id===wH())||f[0])?.id||null;
@@ -205,6 +206,7 @@ C.hangar=()=>{
   const x=f.find(q=>q.id===U.wyb);srodek(x);prawa(x);porownaj();
 };
 const lista=async()=>{if(kat)return;try{kat=await C.api('/api/statki');$('hdl').innerHTML=kat.map(k=>`<option value="${E(k.name)}">`).join('')}catch{kom('Lista statków jeszcze się pobiera. Spróbuj za chwilę.')}};
+C.dodajStatek=()=>{location.hash='hangar';setTimeout(()=>{if($('hdo').hidden)$('hdb').click();$('hdn').focus()},60)}; // z pola „Statek” w Handlu
 $('hdb').addEventListener('click',()=>{const o=$('hdo').hidden;$('hdo').hidden=!o;$('hdb').setAttribute('aria-expanded',String(o));if(o){lista();$('hdn').focus()}});
 $('hdo').addEventListener('submit',async e=>{e.preventDefault();await lista();const q=$('hdn').value.trim().toLowerCase();if(!q||!kat)return;
   const t=kat.filter(k=>k.name.toLowerCase()===q),h=t.length?t:kat.filter(k=>q.split(/\s+/).every(w=>k.name.toLowerCase().includes(w)));

@@ -342,16 +342,32 @@ setInterval(()=>{if(process.uptime()<8)return; // po starcie najpierw wczytuje s
   const S=db['state/main'];if(!S?.wroc||S.hold||db['state/ask'])return;
   const id=db['routes/'+S.wroc]||TRASY[S.wroc]?S.wroc:'stanton',n=zmienTrase(db,{id,...(db['routes/'+id]||{n:id==='pyro'?"Pyro: Ashland – Chawla's Beach":'Stanton: MIC-L1 – HUR-L5'})},{},Date.now());
   if(!n.error)zapisz(n.db)},500);
-// Statek do liczenia tras: z hangaru, bez ładunku na pokładzie
-async function ustawStatek(id){
-  const zle=()=>{const s=db['ships/'+id];return !s||s.own==='no'?'Tego statku nie ma w Twoim hangarze.':db['state/main'].hold>0?'Statek zmienisz po sprzedaży ładunku.':db['state/ask']?'Najpierw odpowiedz na pytanie o ostatnią zmianę salda.':''};
+// Statek do liczenia tras: zawsze z hangaru. Można go zmienić także z ładunkiem na pokładzie, bo towar mógł przepaść razem ze statkiem.
+const wHangarze=id=>!!db['ships/'+id]&&db['ships/'+id].own!=='no';
+async function ustawStatek(id,sam=false){
+  const zle=()=>!wHangarze(id)?'Tego statku nie ma w Twoim hangarze.':db['state/ask']?'Najpierw odpowiedz na pytanie o ostatnią zmianę salda.':'';
   if(zle())return {error:zle()};
   const d=await flota.szczegoly(id).catch(()=>null);
   if(!d)return {error:'Nie udało się pobrać danych tego statku. Spróbuj za minutę.'};
   if(!(d.scu>0))return {error:'Ten statek nie ma ładowni.'};
   if(zle())return {error:zle()};
+  if(sam&&wHangarze(db['state/main'].statek?.id))return {rev}; // gracz zdążył wybrać sam
   zapisz({...db,'state/main':{...db['state/main'],statek:{id,n:db['ships/'+id].name,cap:d.scu,box:d.box||16,qs:d.qs||null}}});return {rev};
 }
+// Bez wyboru gracza albo gdy wybrany statek zniknął z hangaru: ten z największą ładownią. RAFT ma pierwszeństwo tylko u gracza, który go ma,
+// bo dla niego trasy liczyły się dotąd bez wyboru. Pusty hangar zostawia pole bez statku.
+let autoK='',autoT=0,autoW=false;
+async function autoStatek(){
+  const S=db['state/main'],mam=S?.statek?.id;if(!S||autoW||mam&&wHangarze(mam))return;
+  const ids=Object.keys(db).filter(k=>k.startsWith('ships/')).map(k=>k.slice(6)).filter(wHangarze),k=mam+'|'+ids.join();
+  if(k===autoK&&Date.now()<autoT)return;autoK=k;autoT=Date.now()+6e4;autoW=true;
+  try{
+    const kat=ids.length?await flota.katalog().catch(()=>[]):[],scu=id=>!mam&&id===RAFT.id?1/0:kat.find(x=>x.id===id)?.scu||0;
+    for(const id of ids.sort((a,b)=>scu(b)-scu(a)))if(!(await ustawStatek(id,true)).error)return;
+    if(mam&&db['state/main'].statek?.id===mam&&!wHangarze(mam)){const {statek,...r}=db['state/main'];zapisz({...db,'state/main':r})}
+  }finally{autoW=false}
+}
+setInterval(()=>autoStatek().catch(e=>console.error('Statek:',e.message)),1000);
 // ---------- serwer panelu, dostępny tylko z tego komputera
 // Strona czyta pliki na bieżąco, a serwer tylko przy starcie. Gdy jego kod jest nowszy niż start, panel prosi o ponowne uruchomienie.
 const KOD=()=>Math.max(...fs.readdirSync(DIR).filter(f=>f.endsWith('.mjs')).map(f=>fs.statSync(path.join(DIR,f)).mtimeMs)),kodStart=KOD();

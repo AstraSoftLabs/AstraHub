@@ -1,5 +1,5 @@
 ﻿ASTRA HUB
-Wersja 1.0.0, dla Star Citizen Alpha 5.0 lub nowszej
+Wersja 1.0.1, dla Star Citizen Alpha 5.0 lub nowszej
 
 Aplikacja dla Windows, która czyta dane z gry i pomaga w handlu:
 proponuje trasy, liczy zysk, pilnuje paliwa, odlicza lot i załadunek.
@@ -39,8 +39,10 @@ CO WARTO WIEDZIEĆ
 - Nie wiesz, od czego zacząć? Przycisk "?" w prawym górnym rogu oprowadzi Cię
   krok po kroku po zakładkach Handel, Statystyki, Mapa i Hangar.
   Samouczki możesz wyłączyć w ustawieniach (zębatka).
-- Na początku trasy są liczone dla statku Argo RAFT (192 SCU). Dodaj swój
-  statek w zakładce Hangar i kliknij przy nim "Używaj w Handlu". Ładownia i rozmiar skrzyń pochodzą z bazy statków.
+- Statek do liczenia tras wybierasz w Handlu, w polu "Statek". Są tam statki
+  z Twojego hangaru i te, którymi latasz w grze. Inny dodasz przez "Dodaj inny
+  statek". Dopóki nie wybierzesz, trasy liczą się dla przykładowych 192 SCU.
+  Ładownia i rozmiar skrzyń pochodzą z bazy statków.
 - Handel zaczyna się od zasobu: wybierz go z listy, zobacz średnie ceny, spread
   i stacje, a potem przyciskami "+ Kup" i "+ Sprzedaj" ułóż własną trasę.
   Na trasie może być wiele zasobów i przystanków. Po kliknięciu "Zacznij

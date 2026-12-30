@@ -4,6 +4,17 @@
 
 Pliki do pobrania są w [wydaniach](https://github.com/AstraSoftLabs/AstraHub/releases). Instalator nowszej wersji uruchamia się tak samo jak pierwszy.
 
+## 1.0.1
+
+**Poprawki**
+- W Handlu do wyboru nie jest już tylko Argo RAFT. Pole „Statek” pokazuje statki z Twojego hangaru i te, którymi latasz w grze. Statek widziany w grze po wybraniu trafia do hangaru.
+- Gdy nie wybierzesz statku, hub bierze z hangaru ten z największą ładownią. Przy pustym hangarze prosi o wybór.
+- Statek można zmienić także z towarem na pokładzie. Wcześniej pole mogło zostać zablokowane na stałe, na przykład po utracie statku razem z towarem.
+- Dodawanie statków działa także wtedy, gdy baza statków Star Citizen Wiki ma awarię. Hub ma na taki wypadek własną listę.
+
+**Nowości**
+- „Dodaj inny statek…” w polu „Statek” prowadzi od razu do formularza w Hangarze.
+
 ## 1.0.0
 
 Pierwsza pełna wersja Astra Hub: darmowej aplikacji dla Windows, która czyta dane ze Star Citizen i pomaga w handlu. Tylko czyta. Niczego w grze nie klika i nie zmienia.

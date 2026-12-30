@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i);
 let docs={},rev=0,gotowe=false,live={status:'laczy'},stan=null,glog=null,kio=null,car=null,akt=null,off=false,askId='';
 // stan dziennika i jego wpisy; nowa tablica powstaje tylko po zmianie danych, więc zakładki porównują ją przez ===
-const ZERO={bal:null,step:0,hold:0,res:10000},RAFT={n:'Argo RAFT',cap:192,box:32};
+const ZERO={bal:null,step:0,hold:0,res:10000},RAFT={n:'Przykładowy statek',cap:192,box:32};
 let S=ZERO,G=[];
 const E=s=>String(window.naJezyk?naJezyk(s):s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const F=n=>Math.round(n).toLocaleString('pl-PL',{useGrouping:'always'});
@@ -21,7 +21,7 @@ const put=async ops=>{
 // Cofa ostatni wpis dziennika. Saldo podaje gra, a wybrany statek zmienia się tylko z ładunkiem na pokładzie.
 async function cofnij(){
   const e=G.reduce((a,x)=>!a||x.t>a.t?x:a,null);if(!e)return;
-  const n={...S,...e.prev};if(live.status==='ok'&&!off)n.bal=S.bal;if(!n.hold)n.statek=S.statek;delete n.expect;delete n.lad;
+  const n={...S,...e.prev};if(live.status==='ok'&&!off)n.bal=S.bal;n.statek=S.statek;delete n.expect;delete n.lad;
   await put([['state/main',n],['log/'+e.id,null],...(e.pp&&n.route?[['prices/'+n.route,e.pp]]:[])]);
 }
 

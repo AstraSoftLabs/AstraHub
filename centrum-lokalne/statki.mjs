@@ -32,9 +32,13 @@ export function statki(dir){
     const s=await strony(out.map(x=>[x.kr||x.name,x.name]));out.forEach((x,i)=>{x.str=s[i];delete x.kr});
     fs.writeFileSync(F,JSON.stringify(out));return out;
   }
-  const katalog=()=>kat?Promise.resolve(kat):trwa??=(async()=>{
-    kat=cache(F,2*DZIEN);if(kat&&!kat.some(x=>x.str))kat=null; // starszy plik bez adresów stron
-    if(!kat)try{kat=await pobierz()}catch(e){kat=cache(F,1/0);if(!kat)throw e}
+  // Gdy Wiki albo UEX nie działa, a nie ma jeszcze własnego pliku, zostaje katalog dołączony do huba; po 10 minutach hub próbuje znowu.
+  const ZAPAS=new URL('katalog-statkow.json',import.meta.url);let doKiedy=1/0;
+  const katalog=()=>kat&&Date.now()<doKiedy?Promise.resolve(kat):trwa??=(async()=>{
+    let k=cache(F,2*DZIEN);if(k&&!k.some(x=>x.str))k=null; // starszy plik bez adresów stron
+    doKiedy=1/0;
+    if(!k)try{k=await pobierz()}catch(e){k=cache(F,1/0);if(!k){try{k=kat||JSON.parse(fs.readFileSync(ZAPAS,'utf8'));doKiedy=Date.now()+6e5}catch{throw e}}}
+    kat=k;
     return kat;
   })().finally(()=>{trwa=null});
   function rozpoznaj(v){
@@ -67,11 +71,13 @@ export function statki(dir){
     return war.map(w=>ma.get(w.find(n=>ma.has(n)))||S+'index.php?search='+encodeURIComponent(w[0]));
   }
   async function szczegoly(id){
-    const e=(await katalog()).find(x=>x.id===id);if(!e)return null;
+    // statek rozpoznany, zanim pobrał się katalog, ma jako id samą klasę z gry
+    const ka=await katalog(),e=ka.find(x=>x.id===id)||ka.find(x=>x.id===rozpoznaj({cls:id,name:''})?.id);if(!e)return null;
     const f=path.join(dir,id+'.json'),c=cache(f,DZIEN);if(c&&'str' in c&&'siatki' in c&&[...c.buy,...c.rent].every(x=>x.ter!=null))return c;
     const [w,u,r,b]=await Promise.all([e.ref?get(`${W}/${encodeURIComponent(e.ref)}`).then(j=>j.data).catch(()=>null):null,
       ...(e.uex?[get(U+'vehicles?id='+e.uex).then(j=>j.data?.find?.(x=>x.id===e.uex)),get(U+'vehicles_rentals_prices?id_vehicle='+e.uex).then(j=>j.data),get(U+'vehicles_purchases_prices?id_vehicle='+e.uex).then(j=>j.data)].map(p=>p.catch(()=>null)):[null,null,null])]);
-    if(!w&&!u){const s=cache(f,1/0);if(s)return s;throw Error('brak danych')}
+    if(!w&&!u){const s=cache(f,1/0);if(s)return s;if(!(e.scu>0))throw Error('brak danych');
+      return {id,name:e.name,man:'',role:'',size:null,scu:e.scu,box:SKRZYNIA[id]??(e.box||null),qs:null,crew:null,siatki:[],dim:null,mass:null,hull:null,shield:null,scm:null,max:null,range:null,claim:null,exp:null,expc:null,pad:null,parts:[],rent:[],buy:[],img:null,ver:null,uver:null,concept:false,str:e.str||null,wiki:null}} // tylko z katalogu; bez zapisu, żeby następnym razem pobrać całość
     const ceny=(a,k)=>(a||[]).filter(x=>x[k]>0).map(x=>({p:x[k],m:x.city_name||x.space_station_name||x.outpost_name||x.terminal_name||'',s:x.star_system_name||'',ter:x.id_terminal||0,v:x.game_version||'',t:x.date_modified*1e3})).sort((x,y)=>x.p-y.p).slice(0,4);
     const im=w?.images?.[0],str=e.str||(await strony([[w?.name||e.name,e.name]]))[0];
     const o={id,name:e.name,man:w?.manufacturer?.name||u?.company_name||'',role:w?.role||'',size:w?.size_class??null,

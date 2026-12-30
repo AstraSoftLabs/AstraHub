@@ -68,6 +68,7 @@ sek.innerHTML=`<div>
 <section class="pz" id="zd" aria-live="off"><div id="zdt" class="zsc"></div></section>
 <section class="pz" id="zt" aria-labelledby="zth"><div id="ztn"><h2 id="zth">Twoja trasa</h2><span id="znz"></span><button type="button" id="zma" data-a="mapa" data-dym="Pokaż tę trasę na mapie" hidden>Na mapie</button><div class="flex" id="ztg" style="gap:8px"></div></div>
 <div class="zkn"><label for="zsk">Statek<select id="zsk"></select></label><label for="zbu">Budżet aUEC<input id="zbu" inputmode="numeric" autocomplete="off"></label></div>
+<p class="uw" id="zsp" hidden>Wybierz statek, którym latasz. Do tego czasu trasy liczą się dla przykładowej ładowni 192 SCU.</p>
 <label class="zpe" id="zpe" data-dym="Po ostatnim przystanku panel sam zaczyna następny kurs od pierwszego. Trasa, która kończy się tam, gdzie się zaczyna, jest pętlą od razu." hidden><input type="checkbox" id="zpt">Pętla</label>
 <div class="zsc"><div id="ztr"></div></div><p id="ztm" role="status"></p></section>
 </div></div>`;
@@ -292,7 +293,7 @@ function ladownia(){
   const ids=[...new Set([tr,...Object.keys(C.docs).filter(k=>k.startsWith('ships/')&&C.docs[k].own!=='no').map(k=>C.docs[k].id),...Object.keys(s).filter(k=>s[k].l.length)])].filter(id=>id===tr||s[id]?.l.length||(wezLad(id),!lad[id]||lad[id].scu>0));
   if(cgW&&!ids.includes(cgW))cgW=null;const id=cgW||tr,k=s[id]||{l:[],ile:0,kiedy:null},cap=poj(id),leci=C.live?.status==='ok'&&C.live.veh?.id;
   if(document.activeElement!==$('cgs')||$('cgs').value!==id||$('cgs').options.length!==ids.length)set('cgs',ids.map(x=>`<option value="${E(x)}">${E(naz(x))}, ${s[x]?.ile>0?stan(s[x].ile,poj(x)):'pusty'}</option>`).join(''));$('cgs').value=id;
-  set('cgi',(cgW?`Podgląd wybrany przez Ciebie. Trasa liczy się nadal dla statku <b>${E(naz(tr))}</b>.`:H.S.statek?'To statek z Twojej trasy, wybrany w polu „Statek” w Handlu.':'To statek z Twojej trasy. Jest domyślny, bo nie wybrano innego w polu „Statek” w Handlu.')+(leci&&leci!==id?` Teraz używasz w grze: <b>${E(C.live.veh.name||naz(leci))}</b>.`:''));$('cgw').hidden=!cgW;
+  set('cgi',(cgW?`Podgląd wybrany przez Ciebie. Trasa liczy się nadal dla statku <b>${E(naz(tr))}</b>.`:H.S.statek?'To statek z Twojej trasy, wybrany w polu „Statek” w Handlu.':'Nie wybrano jeszcze statku w polu „Statek” w Handlu, dlatego ładownia ma przykładowe 192 SCU.')+(leci&&leci!==id?` Teraz używasz w grze: <b>${E(C.live.veh.name||naz(leci))}</b>.`:''));$('cgw').hidden=!cgW;
   const L=H.S.lad,trwa=id===tr&&L?.buy&&L.do>Date.now(),kto=x=>x.n?E(x.n):'<span class="nz">Nieznany towar</span>';
   const R=H.rysLad?.(id,k,trwa&&L.od?L:null),skr=i=>{const t=R?.t?.find(t=>t.i===i);return t?.sk.length?`<small class="sks">${t.pewne?'':'ok. '}${t.sk.map(([r,n])=>`${F(n)} × ${F(r)} SCU`).join(', ')}</small>`:''},pal=x=>H.kolorTow?`<i class="kk" style="--k:${H.kolorTow(x.n,k.l)}"></i>`:'',ix=x=>k.l.findIndex(y=>y.n===x.n&&!y.nie);
   set('zcs',`<h3>${stan(k.ile,cap)}</h3><i class="pa" style="--q:${cap?Math.min(100,k.ile/cap*100):0}%"></i>`);
@@ -420,12 +421,17 @@ const mierz=()=>{const o=$('zko'),r=o.getBoundingClientRect();if(!r.width)return
 {const ro=new ResizeObserver(mierz);for(const e of [...$('zko').parentElement.children,$('live'),document.querySelector('nav')])if(e&&e.id!=='zko')ro.observe(e);addEventListener('resize',mierz);addEventListener('hashchange',()=>setTimeout(mierz))}
 const lad={};
 function statekW(){
-  const s=H.statek(),id=s.id||'ARGO_RAFT',f=Object.keys(C.docs).filter(k=>k.startsWith('ships/')).map(k=>C.docs[k]).filter(x=>x.own!=='no').sort((a,b)=>a.added-b.added),e=$('zsk');
-  for(const x of f)wezLad(x.id);
-  if(document.activeElement!==e||e.disabled){set('zsk',(f.some(x=>x.id===id)?'':`<option value="${E(id)}">${E(s.n)}, ${s.cap} SCU</option>`)+f.map(x=>`<option value="${E(x.id)}"${lad[x.id]&&!(lad[x.id].scu>0)?' disabled':''}>${E(x.name)}${lad[x.id]?lad[x.id].scu>0?`, ${F(lad[x.id].scu)} SCU`:', bez ładowni':''}</option>`).join(''));e.value=id}
-  e.disabled=H.S.hold>0;e.dataset.dym=e.disabled?'Statek zmienisz po sprzedaży ładunku.':'';
+  const f=Object.keys(C.docs).filter(k=>k.startsWith('ships/')).map(k=>C.docs[k]).filter(x=>x.own!=='no').sort((a,b)=>a.added-b.added),w=C.wykryte?.()||[],s=H.S.statek,e=$('zsk');
+  for(const x of [...f,...w])wezLad(x.id);
+  const op=x=>`<option value="${E(x.id)}"${lad[x.id]&&!(lad[x.id].scu>0)?' disabled':''}>${E(x.name)}${lad[x.id]?lad[x.id].scu>0?`, ${F(lad[x.id].scu)} SCU`:', bez ładowni':''}</option>`,gr=(n,l)=>l.length?`<optgroup label="${n}">${l.map(op).join('')}</optgroup>`:'';
+  if(document.activeElement!==e){set('zsk',(s?f.some(x=>x.id===s.id)?'':`<option value="${E(s.id)}">${E(s.n)}, ${s.cap} SCU</option>`:'<option value="">Wybierz statek</option>')+gr('Twój hangar',f)+gr('Widziane w grze',w)+'<option value="+">Dodaj inny statek…</option>');e.value=s?.id||''}
+  $('zsp').hidden=!!s||!H.gotowe;
 }
-$('zsk').addEventListener('change',async e=>{const v=e.target.value;e.target.blur();try{await C.api('/api/statek-tras',{id:v});await C.wczytaj()}catch(x){kom(x.message)}last.zsk='';statekW();licz();lista();szczegol();policz()});
+// statek widziany w grze trafia po wybraniu do hangaru jako własny; rodzaj można tam zmienić
+$('zsk').addEventListener('change',async e=>{const v=e.target.value;e.target.blur();
+  if(v==='+')C.dodajStatek();
+  else if(v)try{const n=C.docs['ships/'+v]?null:C.wykryte().find(x=>x.id===v);if(n)await C.put([['ships/'+v,{id:v,name:n.name,own:'own',added:Date.now()}]]);await C.api('/api/statek-tras',{id:v});await C.wczytaj();kom('')}catch(x){kom(x.pokaz||x.message)}
+  last.zsk='';statekW();licz();lista();szczegol();policz()});
 function trasa(){
   statekW();if(document.activeElement!==$('zbu')){const b=F(bud??Math.max(0,(H.S.bal||0)-(H.S.res||0)));if($('zbu').value!==b)$('zbu').value=b}
   if(kl()!==klucz||W?.licze&&Date.now()-liczeT>4e3)policz();

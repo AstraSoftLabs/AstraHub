@@ -1,5 +1,5 @@
 ﻿ASTRA HUB
-Version 1.0.0, for Star Citizen Alpha 5.0 or newer
+Version 1.0.1, for Star Citizen Alpha 5.0 or newer
 
 A Windows app that reads data from the game and helps you trade:
 it suggests routes, works out profit, watches fuel and counts down flights
@@ -41,9 +41,10 @@ GOOD TO KNOW
 - Not sure where to start? The "?" button in the top right corner walks you
   through the Trade, Statistics, Map and Hangar tabs.
   You can turn the tutorials off in Settings (the gear).
-- At first, routes are worked out for the Argo RAFT (192 SCU). Add your ship in
-  the Hangar tab and click "Use in Trade" next to it. Its cargo hold and crate
-  sizes come from the ship database.
+- Choose the ship for your routes in Trade, in the "Ship" field. It lists the
+  ships from your hangar and the ones you fly in the game. Add any other with
+  "Add another ship". Until you choose, routes use an example hold of 192 SCU.
+  Cargo hold and crate sizes come from the ship database.
 - Trading starts with a commodity: pick one from the list, look at the average
   prices, spread and stations, then build a route with "+ Buy" and "+ Sell".
   A route can have many commodities and stops. After you click "Start route",

@@ -4,6 +4,17 @@
 
 Downloads are on the [releases page](https://github.com/AstraSoftLabs/AstraHub/releases). You run the installer of a newer version the same way as the first one.
 
+## 1.0.1
+
+**Fixed**
+- Trade no longer offers only the Argo RAFT. The “Ship” field now lists the ships from your hangar and the ones you fly in the game. Pick a ship seen in the game and it is added to your hangar.
+- If you have not picked a ship, the hub uses the one with the largest cargo hold from your hangar. With an empty hangar it asks you to choose.
+- You can change the ship with cargo on board. Before, the field could stay locked for good, for example after losing a ship with its cargo.
+- Adding ships works even when the Star Citizen Wiki ship database is down. The hub now includes its own ship list for such cases.
+
+**New**
+- “Add another ship…” in the “Ship” field takes you straight to the form in Hangar.
+
 ## 1.0.0
 
 The first full version of Astra Hub: a free Windows app that reads data from Star Citizen and helps you trade. It only reads. It never clicks or changes anything in the game.
