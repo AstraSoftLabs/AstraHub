@@ -7,7 +7,7 @@ import path from 'node:path';
 const KLASA=/\b((?:AEGS|ANVL|ARGO|BANU|CNOU|CRUS|DRAK|ESPR|GAMA|GLSN|GREY|GRIN|KRIG|MISC|MRAI|ORIG|RSI|TMBL|VNCL|XIAN|XNAA)_\w+?)_(\d{9,})\b/g;
 const wersja=t=>t.match(/Branch: *sc-alpha-(\d+\.\d+)/)?.[1]??null;
 
-export function nowyOdczyt(){return {liczba:null,loty:[],lot:null,cele:new Map(),skokiZn:[],klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
+export function nowyOdczyt(){return {liczba:null,loty:[],lot:null,cele:new Map(),skokiZn:[],klasy:new Map(),wywolane:new Map(),prowadzone:new Map(),kanaly:new Map(),ja:'',ruchy:[],zniszczone:[],gid:'',misje:new Map(),zd:[],stroj:new Map(),czas:0,sesje:0,od:0,do:0,skoki:0,zgl:0,dolaczyl:0,mie:null,kiosk:null,skrz:null,cargo:null,poRuchu:0}}
 // Wywoływane na początku każdego pliku: jeden plik to jedno uruchomienie gry.
 export function nowyPlik(o){o.lot=null;o.czas+=o.do-o.od;o.od=o.do=0;o.dolaczyl=0;o.mie=null;o.sesje++}
 const pole=(l,k)=>l.match(new RegExp('\\b'+k+'\\[([^\\]]*)\\]'))?.[1];
@@ -89,7 +89,9 @@ export function czytajLinie(o,l){
   if(l.includes('<AttachmentReceived>')&&(m=l.match(/Attachment\[[^,\]]+, ([^,]+),.*Port\[([^\]]+)\]/))){
     if(m[2]==='Body_ItemPort')o.stroj.clear();else if(PORT.test(m[2]))o.stroj.set(m[2],m[1]);return;
   }
-  if((m=l.match(/<AccountLoginCharacterStatus_Character>.* name (\S+) - state STATE_CURRENT/))){o.ja=m[1];return}
+  if((m=l.match(/<AccountLoginCharacterStatus_Character>.* name (\S+) - state STATE_CURRENT/))){o.ja=m[1];o.gid=l.match(/ geid (\d+)/)?.[1]||o.gid;return}
+  // własny statek zniszczony całkowicie (poziom 2; przy poziomie 1 wrak z towarem jeszcze jest)
+  if((m=l.match(/<Vehicle Destroyed> Vehicle '[^']*' \[(\d+)\] class '(\w+)' \(owner player \[(\d+)\].*?-> \[2\]/))){if(o.gid&&m[3]===o.gid&&!o.zniszczone.some(x=>x.poj===m[1]))o.zniszczone.push({t,cls:m[2],poj:m[1]});return}
   if(l.includes('<Join PU>')){o.dolaczyl=t;return}
   // stacja: wejście w strefę punktu Lagrange'a albo otwarty ekwipunek stacji; odlot i nowy skok kasują miejsce
   if((m=l.match(/OnPhysicsPostStep.*grid \(OOC_Stanton([1-4])_L(\d)\)/))){o.mie=`${PLANETY[m[1]-1]}-L${m[2]}`;return}
@@ -117,6 +119,8 @@ const FIRMY={RedWind:'Red Wind',LingFamilyHauling:'Ling Family Hauling',Covalex:
 const firma=g=>{const k=(g||'').split('_')[0];return FIRMY[k]||k.replace(/([a-z])([A-Z])/g,'$1 $2')};
 
 // Wszystkie udane zakupy i sprzedaże towarów, od najstarszych
+// lista skrzyń sprzed ostatniej przyjętej transakcji jest już nieaktualna
+export const poZakupie=o=>o.ruchy.some(e=>(e.typ==='buy'||e.typ==='sell')&&!e.blad&&e.t>o.cargo.t);
 export const niepewne=o=>o.ruchy.filter(e=>(e.blad||e.czeka)&&(e.typ==='buy'||e.typ==='sell'));
 export const handlowe=o=>o.ruchy.filter(e=>!e.blad&&!e.czeka&&(e.typ==='buy'||e.typ==='sell')).sort((a,b)=>a.t-b.t);
 // Ruchy pieniędzy i ukończone zlecenia do porównania ze zmianą salda.
@@ -156,7 +160,7 @@ export function folderGry(){
 }
 
 export function dziennikGry(rozpoznaj){
-  const dir=folderGry();if(!dir)return {cargo:()=>null,kiosk:()=>null,loty:()=>null,lot:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null,niepewne:()=>null,zakonczone:()=>[]};
+  const dir=folderGry();if(!dir)return {cargo:()=>null,zniszczone:()=>[],kiosk:()=>null,loty:()=>null,lot:()=>null,stan:()=>null,ruchy:()=>null,handel:()=>null,niepewne:()=>null,zakonczone:()=>[]};
   const G=path.join(dir,'Game.log');let o=nowyOdczyt(),poz=0,reszta=Buffer.alloc(0),wer=null,gotowe=false,calosc=false,ost=null,zmiana=true;
   async function kopie(){
     const d=path.join(dir,'logbackups');let f=[],pliki=[];try{f=await fs.promises.readdir(d)}catch{}
@@ -188,5 +192,5 @@ export function dziennikGry(rozpoznaj){
   }
   (async()=>{for(;;){await dalej();await new Promise(r=>setTimeout(r,1000))}})();
   let kiedy=0;
-  return {cargo:()=>{if(!gotowe||!o.cargo)return null;const cls=o.klasy.get(o.cargo.poj);return {...o.cargo,st:cls&&rozpoznaj({cls,name:''})?.id||null}},kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,lot:()=>gotowe?lotZLogu(o):null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,niepewne:()=>gotowe?niepewne(o):null,zakonczone:()=>calosc?zakonczone(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
+  return {cargo:()=>{if(!gotowe||!o.cargo||poZakupie(o)||o.zniszczone.some(x=>x.poj===o.cargo.poj))return null;const cls=o.klasy.get(o.cargo.poj);return {...o.cargo,st:cls&&rozpoznaj({cls,name:''})?.id||null}},zniszczone:()=>calosc?o.zniszczone.map(x=>({t:x.t,st:rozpoznaj({cls:x.cls,name:''})?.id||x.cls})):[],kiosk:()=>gotowe?o.kiosk:null,loty:()=>gotowe?o.loty:null,lot:()=>gotowe?lotZLogu(o):null,ruchy:()=>gotowe?ruchy(o,rozpoznaj):null,handel:()=>gotowe?handlowe(o):null,niepewne:()=>gotowe?niepewne(o):null,zakonczone:()=>calosc?zakonczone(o):null,stan:()=>{if(zmiana||Date.now()-kiedy>3e4){ost={...wynik(o,rozpoznaj),wersja:wer};zmiana=false;kiedy=Date.now()}return ost}};
 }

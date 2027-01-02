@@ -4,6 +4,21 @@
 
 Pliki do pobrania są w [wydaniach](https://github.com/AstraSoftLabs/AstraHub/releases). Instalator nowszej wersji uruchamia się tak samo jak pierwszy.
 
+## 1.0.2
+
+**Nowości**
+- „Sync cargo” w panelu cargo porównuje ładownię z grą: z transakcjami w logu, zniszczonymi statkami i ostatnią listą skrzyń z kiosku. Towar, którego kiosk nie pokazał, usuwa z listy.
+- „Reset” w panelu cargo czyści całą ładownię, a × usuwa jedną pozycję. Przez dobę możesz to cofnąć przyciskiem „Przywróć”.
+- Gdy Twój statek zostanie zniszczony, jego towar sam znika z ładowni.
+- W Ustawieniach wybierzesz, od ilu procent paliwa pasek robi się pomarańczowy i czerwony. Domyślnie to 20% i 10%, a 0 wyłącza ostrzeżenie. Te same progi działają w Hangarze.
+
+**Zmiany**
+- Statystyki odejmują od zysku koszt towaru straconego ze zniszczonym statkiem, a strata jest widoczna na liście transakcji. Wynik statku w Hangarze też ją uwzględnia, więc po aktualizacji zysk może być niższy.
+
+**Poprawki**
+- Zakup odrzucony przez grę, na przykład z braku środków, nie uruchamia już licznika załadunku.
+- Po dwóch zakupach pod rząd ładownia nie pokazuje już za małej ilości towaru.
+
 ## 1.0.1
 
 **Poprawki**

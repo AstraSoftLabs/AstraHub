@@ -1,5 +1,5 @@
 ﻿ASTRA HUB
-Wersja 1.0.1, dla Star Citizen Alpha 5.0 lub nowszej
+Wersja 1.0.2, dla Star Citizen Alpha 5.0 lub nowszej
 
 Aplikacja dla Windows, która czyta dane z gry i pomaga w handlu:
 proponuje trasy, liczy zysk, pilnuje paliwa, odlicza lot i załadunek.
@@ -74,8 +74,12 @@ CO WARTO WIEDZIEĆ
 - Cargo statku otwiera przycisk ze skrzynią na górnym pasku, w każdej zakładce. Pokazuje
   statek z trasy, a z listy można podejrzeć ładownię innego.
   „Sync cargo” nad trasą dodaje je do trasy jako już kupione.
+  W panelu cargo „Sync cargo” porównuje ładownię z grą, „Reset” ją czyści,
+  a × usuwa jedną pozycję. Skrzynie gra podaje tylko w kiosku, więc przed
+  „Sync cargo” otwórz kiosk i wybierz w nim swój statek.
 - Kolejność przystanków zmienisz, przeciągając kropki obok numeru albo strzałkami.
 - Zębatka w prawym górnym rogu otwiera ustawienia.
+  Ustawisz tam między innymi, od ilu procent pasek paliwa ostrzega kolorem.
 - Zakładka Narzędzia to katalog stron i programów społeczności. Ulubione
   przypniesz na górze, a „Tych nie używaj” ostrzega przed nieaktualnymi.
 - Ceny i zapasy pochodzą od graczy (UEX i SC Trade Tools), więc mogą być

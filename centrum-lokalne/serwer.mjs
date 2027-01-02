@@ -11,14 +11,14 @@ import {statki} from './statki.mjs';
 import {dziennikGry} from './dziennik-gry.mjs';
 import {kioski} from './kiosk.mjs';
 import {poAngielsku,daneEn,czyEn} from './jezyk.mjs';
-import {zUkladem,licznik,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,trasa,TRASY} from './automat.mjs';
+import {zUkladem,zLiczona,krok,odpowiedz,synchronizuj,naPoklad,nowaPamiec,zmienTrase,trasa,TRASY} from './automat.mjs';
 import {ucz,droga,START as ZUZYCIE} from './paliwo.mjs';
-import {cargo,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku,jestPetla,nastepnyKurs} from './plan.mjs';
+import {cargo,straty,usunTowar,przywrocTowar,zKiosku,zCargo,historia,transakcje,ustal,oferty,mojeZasoby,policzPlan,przeloty,wynikiStatkow,statekWtedy,sladStatku,jestPetla,nastepnyKurs} from './plan.mjs';
 import {mapy} from './mapa.mjs';
 import {aktualizacje} from './aktualizacja.mjs';
 import {siatkiStatku,rozloz,rozmiary} from './uklad.mjs';
 import {frakcje} from './frakcje.mjs';
-import {trasy,RAFT,ROZLADUNEK} from './trasy.mjs';
+import {trasy,RAFT} from './trasy.mjs';
 
 const DIR=path.dirname(fileURLToPath(import.meta.url));
 const PORT=+process.env.CENTRUM_PORT||8787, GRA=+process.env.SC_PORT||2942;
@@ -230,17 +230,41 @@ let poStarcie=false;
 function synchroPoStarcie(){if(!logGry.handel()&&logGry.stan())return;poStarcie=true;setTimeout(()=>synchro().then(w=>{if(w.dopisane||w.poprawione)console.log(`Synchronizacja z logiem gry: dopisane ${w.dopisane}, poprawione ${w.poprawione}.`)}).catch(e=>console.error('Synchronizacja:',e.message)),3e3)}
 setInterval(()=>{
   if(live.status!=='ok'||Date.now()-last>5000)return;
-  try{const n=krok(db,live,pamiec,Date.now(),nazwij(logGry.ruchy()));if(n)zapisz(n);if(pamiec.synced&&!poStarcie)synchroPoStarcie()}catch(e){console.error('Automat:',e.message)}
+  try{const n=krok(db,live,pamiec,Date.now(),nazwij(logGry.ruchy()));if(n)zapisz(zZegarem(n));if(pamiec.synced&&!poStarcie)synchroPoStarcie()}catch(e){console.error('Automat:',e.message)}
 },500);
 
 // ---------- licznik załadunku: źródłem jest log gry, więc działa też dla towarów spoza trasy i po restarcie panelu
+// zakup, który utknął w kolejce kiosku, liczy się po potwierdzeniu zmianą salda
+function zZegarem(d){
+  const h=logGry.handel(),S=d['state/main'];if(!h||!S)return d;
+  const lad=zLiczona(S.lad,[...h,...(logGry.niepewne()||[]).filter(e=>!e.blad&&pamiec.uzyte.has(e.id))],Date.now(),pamiec.uzyte,logGry.zakonczone()!==null);
+  return lad===(S.lad||null)?d:{...d,'state/main':{...S,lad}};
+}
 setInterval(()=>{
   try{
-    const h=logGry.handel(),S=db['state/main'];if(!h||!S)return;
-    const L=licznik(h,Date.now()),p=S.lad;if(p&&!p.buy&&!ROZLADUNEK){zapisz({...db,'state/main':{...S,lad:L}});return}if(!L||p&&p.od===L.od&&p.do===L.do&&p.buy===L.buy)return;
-    zapisz({...db,'state/main':{...S,lad:L}});
+    const n=zZegarem(db);if(n!==db)zapisz(n);
   }catch(e){console.error('Licznik:',e.message)}
 },500);
+
+// ---------- towar ze zniszczonego statku znika z ładowni
+setInterval(()=>{
+  try{zeStratami()}catch(e){console.error('Straty:',e.message)}
+},2000);
+const towarTrasy=(d,S)=>trasa(d,S.route)?.l[S.step<2?0:1]?.c;
+function zeStratami(){if(!kupiec.dane||!db['state/main'])return;const n=straty(db,kupiec.dane,logGry.zniszczone(),towarTrasy);if(n)zapisz(n)}
+// panel cargo: usunięcie pozycji, wyczyszczenie całości, cofnięcie i sprawdzenie z grą
+async function zmienLadownie({co,st,i,id}){
+  const zly={error:'Ta pozycja już się zmieniła. Spróbuj jeszcze raz.'},tt=st===idTras()?towarTrasy:undefined;
+  if(co==='przywroc'){const n=przywrocTowar(db,String(id));if(!n)return zly;zapisz(n);return {rev}}
+  if(!/^[\w-]{1,60}$/.test(String(st)))return {error:'dane'};
+  if(co==='usun'||co==='reset'){
+    const l=mojeCargo().s?.[st]?.l||[],w=co==='reset'?l:l.filter(x=>x.n===i?.n&&x.m===i.m&&!!x.bs===!!i.bs&&!!x.nie===!!i.nie&&Math.abs(x.q-i.q)<.01).slice(0,1),n=usunTowar(db,st,w,co==='reset'?'reset':'x',Date.now(),tt);
+    if(!n)return zly;zapisz(n);return {rev}}
+  if(co!=='sync')return {error:'dane'};
+  const s=await synchro();if(s.error)return s;zeStratami();
+  const w=zKiosku(db,kupiec.dane||{},logGry.cargo(),st,idTras(),Date.now(),tt);if(w.db!==db)zapisz(w.db);
+  const k=mojeCargo().s?.[st];return {rev,dopisane:s.dopisane+s.poprawione,kiedy:w.kiedy,wroc:w.wroc||0,zdjete:w.zdjete||[],nz:w.nz||0,ile:k?.ile||0};
+}
 
 // ---------- ceny i trasy z UEX (wysyłane są wyłącznie zapytania o ceny, bez danych gracza)
 const kupiec=trasy(path.join(DATA,'uex'));
@@ -324,7 +348,7 @@ function zeStatkami(){
 }
 // ---------- hangar: wyniki statków, zasięg z ostatniego miejsca i katalog do porównania
 async function hangar(){
-  const w=await swiezeOferty(),{w:wyn}=wynikiStatkow(historia(db,kupiec.dane||{}).tr),wsz=zeStatkami(),bez=wsz.filter(e=>!e.st).length,zas={},ids=[];
+  const w=await swiezeOferty(),hi=historia(db,kupiec.dane||{}),{w:wyn}=wynikiStatkow(hi.tr,hi.straty),wsz=zeStatkami(),bez=wsz.filter(e=>!e.st).length,zas={},ids=[];
   for(const k in db){
     const id=k.startsWith('ships/')&&db[k].own!=='no'?db[k].id:null,m=id&&stan.statki[id]?.m;if(!m)continue;
     const z=['Stanton','Pyro','Nyx'].map(s=>kupiec.stacja([m],s)).find(Boolean);if(!z)continue;
@@ -429,6 +453,7 @@ const srv=http.createServer(async(req,res)=>{
     }
     if(u==='/api/statek-tras'){const w=await ustawStatek(String(b.id||''));return send(res,w.error?400:200,w)}
     if(u==='/api/kiosk'){kiosk.odNowa();zapisz({...db,'state/main':{...db['state/main'],kiosk:!!b.wl}});return send(res,200,{rev})}
+    if(u==='/api/ladownia'){const w=await zmienLadownie(b);return send(res,w.error?400:200,w)}
     if(u==='/api/cargo'){const w=await doTrasy();return send(res,w.error?400:200,w)}
     if(u==='/api/synchro'){const w=await synchro();return send(res,w.error?400:200,w)}
     if(u==='/api/haslo'){

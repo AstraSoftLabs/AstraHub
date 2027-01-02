@@ -105,15 +105,22 @@ const lad=l=>{const a=l.filter(e=>e.auto&&e.sk?.length);if(!a.length)return null
   let k=0;a.sort((x,y)=>x.t-y.t).forEach(e=>{k=Math.max(k,e.t)+czasLad(e.sk)*1e3});return {od:a[0].t,do:Math.round(k)}};
 // Licznik prosto z logu gry: wszystkie automatyczne partie, bez względu na towar i trasę. Nowa partia dodaje swój czas do tego,
 // co jeszcze zostało; po upływie licznika następna zaczyna nowy. Początek to pierwsza partia. buy mówi, co trwa teraz.
-export function licznik(h,now){
+// Świeży zakup czeka chwilę na odpowiedź gry (odmowa przychodzi w pół sekundy), chyba że potwierdziła go już zmiana salda (pewne).
+const NA_ODMOWE=2500;
+export function licznik(h,now,pewne){
   let w=null;
-  for(const e of h.filter(e=>e.auto&&e.sk?.length&&(ROZLADUNEK||e.typ==='buy')&&now-e.t<12*36e5).sort((x,y)=>x.t-y.t)){
+  for(const e of h.filter(e=>e.auto&&e.sk?.length&&(ROZLADUNEK||e.typ==='buy')&&now-e.t<12*36e5&&(!pewne||now-e.t>=NA_ODMOWE||pewne.has(e.id))).sort((x,y)=>x.t-y.t)){
     const ms=Math.round(czasLad(e.sk)*1e3),b=e.typ==='buy';
     if(!w||w.do<=e.t)w={od:e.t,do:e.t,cz:[]};
     w.do+=ms;w.cz.push([w.do,b]);
   }
   return w&&{od:w.od,do:w.do,buy:(w.cz.find(([k])=>k>now)||w.cz.at(-1))[1],n:w.cz.length};
 }
+// Stan licznika po odczycie logu: log ma zawsze rację, więc odrzucony zakup znika. Dopóki log nie jest wczytany w całości, brak zakupów niczego nie kasuje.
+export const zLiczona=(lad,h,now,pewne,calosc)=>{
+  const L=licznik(h,now,pewne);if(!L)return calosc?null:lad||null;
+  return lad&&lad.od===L.od&&lad.do===L.do&&lad.buy===L.buy?lad:L;
+};
 // Kolejna partia wydłuża trwające odliczanie, zamiast je zastępować
 export const dolicz=(p,l,buy,t)=>{const trwa=p&&p.do>(l?l.od:t);return !l?(trwa?p:null):trwa?{od:p.od,do:p.do+l.do-l.od,buy}:{...l,buy}};
 // Szuka w logu ruchu, który tłumaczy zmianę salda o d.
@@ -221,7 +228,8 @@ export function synchronizuj(db,h,now,zywe=null,zle=[]){
 export function naPoklad(db,znajdz,now,h=null){
   const S0=db['state/main'];if(!S0||S0.hold>0||S0.step%2||db['state/ask'])return null;
   const otw={};
-  for(const e of Object.values(db).filter(e=>e?.k==='trade'&&e.x).sort((a,b)=>a.t-b.t)){
+  for(const e of Object.values(db).filter(e=>(e?.k==='trade'||e?.k==='strata')&&e.x).sort((a,b)=>a.t-b.t)){
+    if(e.k==='strata'){for(const k in otw)otw[k]=otw[k].filter(x=>e.r?!(e.co.some(c=>norm(c.n||'')===norm(x.c))&&(!x.e.st||x.e.st===e.st)):x.e.st!==e.st);continue}
     const w=e.x.match(/^(Kupno|Sprzedaż) ([\d\s]+) SCU (.+?), (.+?)(?: \(w tym opłata ([\d\s]+)\))?$/);if(!w)continue;
     const n=s=>+String(s||0).replace(/\s/g,''),k=norm(w[3]),q=n(w[2]);
     if(w[1]==='Kupno'){if(e.poza)(otw[k]??=[]).push({e,q,c:w[3],st:w[4],opl:n(w[5])});continue}

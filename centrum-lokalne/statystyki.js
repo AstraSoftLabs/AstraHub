@@ -31,7 +31,7 @@ const sek=document.createElement('section');sek.className='band zk';sek.id='hst'
 sek.innerHTML=`<div>
 <section class="pz" aria-labelledby="sth"><div id="szg"><h1 id="sth">Statystyki handlu</h1><span class="prl" id="spr" hidden>Przykład, zniknie po zamknięciu samouczka</span><div id="hok" role="group" aria-label="Okres">${OKR.map(([k,n])=>`<button type="button" data-ok="${k}">${n}</button>`).join('')}</div></div><div class="skf" id="ssm"></div></section>
 <div id="hko"><section class="pz" id="sli" aria-labelledby="slh"><h2 id="slh">Towary</h2><div class="sps" style="margin-top:10px"><table><thead><tr>${KOL.map(([k,n],i)=>`<th${i?' class="r"':' style="padding-left:12px"'}><button type="button" data-ss="${k}">${n}</button></th>`).join('')}</tr></thead><tbody id="htb"></tbody></table><p class="zpu" id="slp" hidden></p></div>
-<p class="dim" style="font-size:14px;margin-top:10px">Zysk to przychód ze sprzedaży minus średni koszt zakupu z opłatami za załadunek. Liczy się w dniu sprzedaży.</p></section>
+<p class="dim" style="font-size:14px;margin-top:10px">Zysk to przychód ze sprzedaży minus średni koszt zakupu z opłatami za załadunek. Liczy się w dniu sprzedaży. Towar stracony ze zniszczonym statkiem obniża zysk o swój koszt.</p></section>
 <section class="pz"><div class="sps" id="sde"><h2 id="sdn"></h2><div class="skf" id="sdk"></div><p class="uw" id="sdu" hidden></p>
 <div class="wyk"><section><div class="gl"><h3>Ceny za SCU</h3><div class="leg"><span><i style="background:#f0694a"></i>kupno</span><span><i style="background:#35a7b8"></i>sprzedaż</span></div></div><div class="wk" id="sw1"></div></section><section><div class="gl"><h3>Zysk z kolejnych sprzedaży</h3></div><div class="wk" id="sw2"></div></section></div>
 <div class="smi"><section><h3>Gdzie kupowałeś</h3><div id="smk"></div></section><section><h3>Gdzie sprzedawałeś</h3><div id="sms"></div></section></div>
@@ -58,22 +58,23 @@ function przyklad(wl){
   if(PR||!D||D.tr.some(e=>e.at>=od()))return;PR={n:U.n,D:D.tr.length?null:wzor()};rysuj();
 }
 // podsumowanie listy transakcji: zysk tylko z tej części sprzedaży, której koszt zakupu jest znany
-function suma(l){
-  const w={l,kq:0,kkw:0,sq:0,skw:0,op:0,z:0,zq:0,kosz:0,at:0};
+function suma(l,str=[]){
+  const w={l,str,sk:0,sn:0,kq:0,kkw:0,sq:0,skw:0,op:0,z:0,zq:0,kosz:0,at:0};
   for(const e of l){w.op+=e.op;w.at=Math.max(w.at,e.at);if(e.kup){w.kq+=e.q;w.kkw+=e.cena*e.q}else{w.sq+=e.q;w.skw+=e.cena*e.q;w.z+=e.z;w.zq+=e.zq;w.kosz+=e.k}}
-  w.k=w.kq?w.kkw/w.kq:null;w.s=w.sq?w.skw/w.sq:null;w.ma=w.zq>0;w.zs=w.ma?w.z/w.zq:null;w.mr=w.kosz>0?w.z/w.kosz*100:null;return w;
+  for(const e of str){w.sk+=e.k;w.sn+=e.q;w.at=Math.max(w.at,e.at)}w.z-=w.sk;w.kosz+=w.sk; // towar ze zniszczonego statku obniża zysk o swój koszt
+  w.k=w.kq?w.kkw/w.kq:null;w.s=w.sq?w.skw/w.sq:null;w.ma=w.zq>0||w.sk>0;w.zs=w.zq>0?w.z/w.zq:null;w.mr=w.kosz>0?w.z/w.kosz*100:null;return w;
 }
 const kaf=l=>l.map(([n,w,d])=>`<div><span>${n}</span><b>${w}</b><small>${d||''}</small></div>`).join('');
 const tran=n=>`${F(n)} ${odm(n,'transakcja','transakcje','transakcji')}`;
 function rysuj(){
   sek.querySelectorAll('[data-ok]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ok===(PR?'all':U.ok))));$('spr').hidden=!PR?.D;
   sek.querySelectorAll('[data-ss]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ss===U.so)));
-  const gr=od(),l=(dane()?.tr||[]).filter(e=>e.at>=gr),w={};for(const e of l)(w[e.n]??=[]).push(e);
-  const T=Object.entries(w).map(([n,x])=>({n,...suma(x)})),R=suma(l),naj=T.filter(x=>x.ma).sort((a,b)=>b.z-a.z)[0],mx=Math.max(1,...T.map(x=>x.z));
-  set('ssm',kaf([['Zysk z handlu',R.ma?zn(R.z):'–',l.length?tran(l.length):''],['Zysk na SCU',R.ma?zn(R.zs):'–',R.mr!=null?`marża ${pr(R.mr)}`:''],['Sprzedane SCU',F(R.sq),R.op?`opłaty ${F(R.op)} aUEC`:''],['Najlepszy towar',naj?E(naj.n):'–',naj?`${zn(naj.z)} aUEC`:'']]));
+  const gr=od(),l=(dane()?.tr||[]).filter(e=>e.at>=gr),w={},ss=(dane()?.straty||[]).filter(e=>e.at>=gr);for(const e of ss)w[e.n]??=[];for(const e of l)(w[e.n]??=[]).push(e);
+  const T=Object.entries(w).map(([n,x])=>({n,...suma(x,ss.filter(e=>e.n===n))})),R=suma(l,ss),naj=T.filter(x=>x.ma).sort((a,b)=>b.z-a.z)[0],mx=Math.max(1,...T.map(x=>x.z));
+  set('ssm',kaf([['Zysk z handlu',R.ma?zn(R.z):'–',R.sk?`w tym straty ${zn(-R.sk)}`:l.length?tran(l.length):''],['Zysk na SCU',R.zs!=null?zn(R.zs):'–',R.mr!=null?`marża ${pr(R.mr)}`:''],['Sprzedane SCU',F(R.sq),R.op?`opłaty ${F(R.op)} aUEC`:''],['Najlepszy towar',naj?E(naj.n):'–',naj?`${zn(naj.z)} aUEC`:'']]));
   T.sort((a,b)=>U.so==='n'?a.n.localeCompare(b.n,'pl-PL'):(b[U.so]??-1e15)-(a[U.so]??-1e15));
   if(!T.some(x=>x.n===U.n))U.n=naj?.n||T[0]?.n||null;
-  set('htb',T.map(x=>`<tr data-n="${E(x.n)}"${x.n===U.n?' class="on"':''}><td><button type="button"${x.n===U.n?' aria-current="true"':''}>${E(x.n)}<i style="--q:${x.ma?Math.max(0,x.z/mx*100).toFixed(1):0}%"></i></button></td><td class="r ${x.ma?kl(x.z):''}">${x.ma?zn(x.z):'–'}</td><td class="r">${x.ma?zn(x.zs):'–'}</td><td class="r">${x.mr==null?'–':pr(x.mr)}</td><td class="r">${F(x.sq)}<small>SCU</small></td><td class="r">${x.k==null?'–':F(Math.round(x.k))}</td><td class="r">${x.s==null?'–':F(Math.round(x.s))}</td></tr>`).join(''));
+  set('htb',T.map(x=>`<tr data-n="${E(x.n)}"${x.n===U.n?' class="on"':''}><td><button type="button"${x.n===U.n?' aria-current="true"':''}>${E(x.n)}<i style="--q:${x.ma?Math.max(0,x.z/mx*100).toFixed(1):0}%"></i></button></td><td class="r ${x.ma?kl(x.z):''}">${x.ma?zn(x.z):'–'}</td><td class="r">${x.zs!=null?zn(x.zs):'–'}</td><td class="r">${x.mr==null?'–':pr(x.mr)}</td><td class="r">${F(x.sq)}<small>SCU</small></td><td class="r">${x.k==null?'–':F(Math.round(x.k))}</td><td class="r">${x.s==null?'–':F(Math.round(x.s))}</td></tr>`).join(''));
   $('slh').textContent=`Towary (${T.length})`;$('slp').hidden=!!T.length;
   $('slp').textContent=!D?blad||'Wczytuję transakcje…':D.tr.length?'W tym okresie nie ma transakcji. Wybierz dłuższy.':'Statystyki pojawią się po pierwszym zakupie albo sprzedaży.';
   towar(T.find(x=>x.n===U.n));
@@ -87,13 +88,13 @@ function miejsca(id,l,kup){
 function towar(x){
   $('sde').hidden=!x;if(!x)return;
   $('sdn').textContent=x.n;const mg=dane().mag[x.n]||0;
-  set('sdk',kaf([['Zysk',x.ma?zn(x.z):'–',tran(x.l.length)],['Zysk na SCU',x.ma?zn(x.zs):'–',x.mr!=null?`marża ${pr(x.mr)}`:''],['Kupione SCU',F(x.kq),x.k!=null?`średnio po ${F(Math.round(x.k))}`:''],['Sprzedane SCU',F(x.sq),x.s!=null?`średnio po ${F(Math.round(x.s))}`:'']]));
-  const bez=x.sq-x.zq,uw=[mg?`Jeszcze niesprzedane: ${F(mg)} SCU.`:'',bez>0?`Dla ${F(bez)} sprzedanych SCU nie znam kosztu zakupu, więc nie wliczam ich do zysku.`:''].filter(Boolean).join(' ');$('sdu').hidden=!uw;$('sdu').textContent=uw;
-  const sp=x.l.filter(e=>!e.kup&&e.zq);
-  H.wykres('sw1',{typ:'linia',serie:[[true,'#f0694a'],[false,'#35a7b8']],opis:'Ceny kupna i sprzedaży: '+x.n,p:x.l.map(e=>({t:e.at,y:e.cena,k:e.kup,tip:[F(Math.round(e.cena))+' aUEC za SCU',(e.kup?'Kupno':'Sprzedaż')+' '+F(e.q)+' SCU',e.m,data(e.at)]}))});
+  set('sdk',kaf([['Zysk',x.ma?zn(x.z):'–',tran(x.l.length)],['Zysk na SCU',x.zs!=null?zn(x.zs):'–',x.mr!=null?`marża ${pr(x.mr)}`:''],['Kupione SCU',F(x.kq),x.k!=null?`średnio po ${F(Math.round(x.k))}`:''],['Sprzedane SCU',F(x.sq),x.s!=null?`średnio po ${F(Math.round(x.s))}`:'']]));
+  const bez=x.sq-x.zq,uw=[x.sk?`Przepadło ze zniszczonym statkiem: ${F(x.sn)} SCU, koszt ${F(x.sk)} aUEC.`:'',mg?`Jeszcze niesprzedane: ${F(mg)} SCU.`:'',bez>0?`Dla ${F(bez)} sprzedanych SCU nie znam kosztu zakupu, więc nie wliczam ich do zysku.`:''].filter(Boolean).join(' ');$('sdu').hidden=!uw;$('sdu').textContent=uw;
+  const sp=[...x.l.filter(e=>!e.kup&&e.zq),...x.str.map(e=>({...e,z:-e.k,m:'Statek zniszczony'}))].sort((a,b)=>a.at-b.at);
+  !x.l.length?H.pusty('sw1','W tym okresie nie ma transakcji.'):H.wykres('sw1',{typ:'linia',serie:[[true,'#f0694a'],[false,'#35a7b8']],opis:'Ceny kupna i sprzedaży: '+x.n,p:x.l.map(e=>({t:e.at,y:e.cena,k:e.kup,tip:[F(Math.round(e.cena))+' aUEC za SCU',(e.kup?'Kupno':'Sprzedaż')+' '+F(e.q)+' SCU',e.m,data(e.at)]}))});
   sp.length?H.wykres('sw2',{typ:'slupki',zero:true,opis:'Zysk z kolejnych sprzedaży: '+x.n,p:sp.map(e=>({t:e.at,y:e.z,tip:[zn(e.z)+' aUEC',F(e.q)+' SCU',e.m,data(e.at)]}))}):H.pusty('sw2','Wykres pojawi się po pierwszej sprzedaży.');
   miejsca('smk',x.l,true);miejsca('sms',x.l,false);
-  set('shi',`<table><thead><tr><th>Kiedy</th><th>Rodzaj</th><th>Miejsce</th><th class="r">SCU</th><th class="r">Cena za SCU</th><th class="r">Opłata</th><th class="r">Zysk</th></tr></thead><tbody>${x.l.slice().reverse().slice(0,200).map(e=>`<tr><td>${data(e.at)}</td><td class="${e.kup?'spk':'sps2'}">${e.kup?'Kupno':'Sprzedaż'}</td><td>${E(e.m)}</td><td class="r">${F(e.q)}</td><td class="r">${F(Math.round(e.cena))}</td><td class="r">${e.op?F(e.op):'–'}</td><td class="r ${e.zq?kl(e.z):''}">${e.zq?zn(e.z):'–'}</td></tr>`).join('')}</tbody></table>`);
+  set('shi',`<table><thead><tr><th>Kiedy</th><th>Rodzaj</th><th>Miejsce</th><th class="r">SCU</th><th class="r">Cena za SCU</th><th class="r">Opłata</th><th class="r">Zysk</th></tr></thead><tbody>${[...x.l,...x.str.map(e=>({...e,str:1}))].sort((a,b)=>b.at-a.at).slice(0,200).map(e=>e.str?`<tr><td>${data(e.at)}</td><td class="minus">Strata</td><td>Statek zniszczony</td><td class="r">${F(e.q)}</td><td class="r">–</td><td class="r">–</td><td class="r minus">${zn(-e.k)}</td></tr>`:`<tr><td>${data(e.at)}</td><td class="${e.kup?'spk':'sps2'}">${e.kup?'Kupno':'Sprzedaż'}</td><td>${E(e.m)}</td><td class="r">${F(e.q)}</td><td class="r">${F(Math.round(e.cena))}</td><td class="r">${e.op?F(e.op):'–'}</td><td class="r ${e.zq?kl(e.z):''}">${e.zq?zn(e.z):'–'}</td></tr>`).join('')}</tbody></table>`);
 }
 async function pobierz(){
   if(trwa||G===H.G&&D&&Date.now()-kiedy<6e4||!D&&Date.now()-kiedy<5e3)return;trwa=true;const g=H.G;

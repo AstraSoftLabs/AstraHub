@@ -1,5 +1,5 @@
 ﻿ASTRA HUB
-Version 1.0.1, for Star Citizen Alpha 5.0 or newer
+Version 1.0.2, for Star Citizen Alpha 5.0 or newer
 
 A Windows app that reads data from the game and helps you trade:
 it suggests routes, works out profit, watches fuel and counts down flights
@@ -76,6 +76,9 @@ GOOD TO KNOW
 - The crate button in the top bar opens your ship's cargo, in every tab. It
   shows the ship from the route, and you can pick another ship from the list.
   "Sync cargo" above the route adds it to the route as already bought.
+  In the cargo panel, "Sync cargo" compares the hold with the game, "Reset"
+  clears it and × removes one item. The game lists crates only at a kiosk, so
+  open a kiosk and select your ship there before using "Sync cargo".
 - Change the order of stops by dragging the dots next to the number, or with
   the arrows.
 - The Tools tab is a catalogue of community sites and programs. You can pin
@@ -89,6 +92,8 @@ GOOD TO KNOW
 - The app has five sounds: end of flight, loading finished, kiosk scan started,
   scroll the list and kiosk scan finished. In Settings you can turn them all
   off at once or one by one.
+- In Settings you can also choose at what percentage the fuel bar changes
+  colour.
 - The bell next to the gear opens the list of recent events. In Settings you
   can turn off the number next to it.
 - Your balance, journal and passphrase stay on this computer, in the

@@ -4,6 +4,21 @@
 
 Downloads are on the [releases page](https://github.com/AstraSoftLabs/AstraHub/releases). You run the installer of a newer version the same way as the first one.
 
+## 1.0.2
+
+**New**
+- “Sync cargo” in the cargo panel compares your hold with the game: transactions in the log, destroyed ships and the last crate list from a kiosk. Cargo that the kiosk did not show is removed from the list.
+- “Reset” in the cargo panel clears the whole hold, and × removes a single item. You can undo this for 24 hours with “Restore”.
+- When your ship is destroyed, its cargo disappears from the hold by itself.
+- In Settings you can choose at what fuel percentage the bar turns orange and red. The defaults are 20% and 10%, and 0 turns a warning off. Hangar uses the same levels.
+
+**Changed**
+- Statistics subtract the cost of cargo lost with a destroyed ship from your profit, and the loss appears in the list of transactions. The ship's result in Hangar includes it too, so your profit may be lower after the update.
+
+**Fixed**
+- A purchase refused by the game, for example for lack of funds, no longer starts the loading timer.
+- After two purchases in a row, the hold no longer shows too little cargo.
+
 ## 1.0.1
 
 **Fixed**

@@ -48,7 +48,7 @@ hangar:[
 ['Wybrany statek','Najważniejsze dane: ładownia, największa skrzynia, załoga i czas odbioru z ubezpieczenia. Statek z Handlu ma tu „Otwórz Handel”, a każdy inny „Używaj w Handlu”, czyli licz trasy dla niego. „Na mapie” pokazuje, gdzie ostatnio stał.',['#hgl']],
 ['Szczegóły statku','„Stan” pokazuje kadłub, osłony i paliwo, na żywo albo z ostatniego odczytu. Dalej są wyposażenie i dane fabryczne. W „Cenach w grze” kliknij miejsce, żeby zobaczyć je na mapie.',['#hzk']],
 ['Twoje wyniki','Zysk, liczba sprzedaży i średnia z kursu wybranym statkiem. Liczą się same od pierwszej sprzedaży. Gdy panel nie wie, którym statkiem był ładunek, wskażesz go w „Transakcje i statki”.',['#hwy']],
-['Zasięg na paliwie','Lista stacji, do których dolecisz z obecnego miejsca statku. Pasek pokazuje, ile paliwa kwantowego zostanie po locie, a żółty ostrzega, że mało. Panel musi najpierw zmierzyć zużycie podczas dłuższego skoku.',['#hza']],
+['Zasięg na paliwie','Lista stacji, do których dolecisz z obecnego miejsca statku. Pasek pokazuje, ile paliwa kwantowego zostanie po locie, a pomarańczowy albo czerwony ostrzega, że mało. Panel musi najpierw zmierzyć zużycie podczas dłuższego skoku.',['#hza']],
 ['Porównaj i kup','Tu porównasz statki z całej gry. Filtry zawężają listę, a kliknięcie nagłówka kolumny ją sortuje. „Zwrot” to liczba kursów, po których statek się spłaci. „Ustaw cel” zapisuje statek, na który zbierasz.',['#hpor'],'porownaj'],
 ['Cel zakupu','Wybrany cel widać pod listą statków: ile jeszcze brakuje, ile to kursów i gdzie jest najtaniej. Kliknięcie miejsca otwiera mapę. To już wszystko, udanych zakupów!',['#hce','#hs1']]
 ]};

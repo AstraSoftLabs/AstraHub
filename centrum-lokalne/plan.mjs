@@ -51,22 +51,26 @@ export function mojeZasoby(tr){
   }
   return Object.fromEntries(Object.entries(w).map(([c,x])=>[c,{k:x.kq?x.kkw/x.kq:null,s:x.sq?x.skw/x.sq:null,kq:x.kq,sq:x.sq,zysk:x.zq?x.zysk:null,zq:x.zq,at:x.at,kAt:x.kAt||null,sAt:x.sAt||null}]));
 }
-// Wszystkie transakcje do zakładki Statystyki, także z nieznanych stacji. Przy sprzedaży: z = zysk, zq = ilość ze znanym kosztem, k = ten koszt.
+// Wszystkie transakcje do zakładki Statystyki, także z nieznanych stacji. straty: towar ze zniszczonych statków i jego koszt (usunięty ręcznie się nie liczy, bo mógł trafić do magazynu). Przy sprzedaży: z = zysk, zq = ilość ze znanym kosztem, k = ten koszt.
 export function historia(db,{T={},C={},P=[]}={}){
-  const mag={},tr=ustal(transakcje(db,T,C,true),P).map(({kup,q,n,m,t,at,op,cena,st})=>{
+  const mag={},straty=[],zn=utracone(db).filter(z=>!z.r),znik=t=>{while(zn.length&&zn[0].t<t){const z=zn.shift();for(const {n,q} of z.co||[]){const x=mag[n];if(x?.q){const u=Math.min(q,x.q),k=x.k*u/x.q;x.k-=k;x.q-=u;straty.push({n,q:u,k,at:z.t,st:z.st})}}}};
+  const tr=ustal(transakcje(db,T,C,true),P).map(({kup,q,n,m,t,at,op,cena,st})=>{
+    znik(at);
     const x=mag[n]??={q:0,k:0},e={kup,q,n,m:t.length===1?T[t[0]].n:m,at,op,cena,z:0,zq:0,k:0,...(st?{st}:{})};
     if(kup){x.q+=q;x.k+=cena*q+op}else if(x.q){e.zq=Math.min(q,x.q);e.k=x.k*e.zq/x.q;e.z=(cena*q-op)*e.zq/q-e.k;x.q-=e.zq;x.k-=e.k}
     return e});
-  return {tr,mag:Object.fromEntries(Object.entries(mag).filter(([,x])=>x.q>0).map(([n,x])=>[n,x.q]))};
+  znik(Infinity);
+  return {tr,straty,mag:Object.fromEntries(Object.entries(mag).filter(([,x])=>x.q>0).map(([n,x])=>[n,x.q]))};
 }
 // Wynik każdego statku: zysk ze sprzedaży, sprzedane SCU i kursy (sprzedaże na jednej stacji w ciągu godziny to jeden kurs). bez = transakcje bez zapisanego statku.
-export function wynikiStatkow(tr){
+export function wynikiStatkow(tr,straty=[]){
   const w={};let bez=0;
   for(const e of tr){
     if(!e.st){bez++;continue}if(e.st==='?')continue; // „?” = gracz sprawdził i nie wie
     const x=w[e.st]??={zysk:0,zq:0,scu:0,kursy:0,od:e.at,p:null};if(e.kup)continue;
     if(!x.p||x.p.m!==e.m||e.at-x.p.at>36e5)x.kursy++;x.p=e;x.scu+=e.q;x.zysk+=e.z;x.zq+=e.zq;
   }
+  for(const s of straty)if(w[s.st])w[s.st].zysk-=s.k;
   for(const k in w)delete w[k].p;
   return {w,bez};
 }
@@ -87,21 +91,73 @@ export function sladStatku(loty,t,kup){
 // Wpis: {n, c, t, m, q, kw, op, at, nie?}; t i m puste = nie wiadomo, gdzie kupione; n puste = nieznany towar; nie = kiosk go nie pokazał.
 // stat = statek z trasy: ładownie liczą się wtedy osobno (s: {id: {l, ile, kiedy}}), a l, ile i kiedy dotyczą tego statku. Towar z transakcji bez znanego
 // statku trafia do niego z oznaczeniem bs. Sprzedaż zdejmuje towar najpierw ze swojego statku, a gdy tam go brak, z reszty (mógł zostać przeładowany).
+// Zniszczony statek zabiera towar, który na nim był. Wpis w dzienniku zostaje na stałe, bo gra kasuje stare logi. zn: [{t,st}] z logu gry.
+// state/straty pamięta, co już sprawdzone, więc strata cofnięta przez gracza nie wraca.
+export const utracone=db=>Object.values(db).filter(e=>e?.k==='strata'&&e.st).sort((a,b)=>a.t-b.t);
+export function straty(db,dane,zn,towar=()=>null){
+  const byl=db['state/straty']?.t||0,nowe=zn.filter(z=>z.t>byl).sort((a,b)=>a.t-b.t);if(!nowe.length)return null;
+  const out={...db,'state/straty':{t:nowe.at(-1).t}};
+  for(const z of nowe){
+    const przed=Object.fromEntries(Object.entries(out).filter(([k,e])=>k.startsWith('log/')&&e?.t<=z.t)),co={};
+    for(const x of cargo(przed,dane,null,null,z.st).s[z.st].l)if(!x.bs)co[x.n]=(co[x.n]||0)+x.q;
+    const l=Object.entries(co).map(([n,q])=>({n,q:Math.round(q*100)/100}));if(!l.length)continue;
+    const S=out['state/main']||{},id=z.t.toString(36)+'x',prev={route:S.route??null,step:S.step??0,hold:S.hold??0,lapStart:S.lapStart??null,lapPL:S.lapPL??0};
+    out['log/'+id]={id,t:z.t,k:'strata',x:`Statek zniszczony, przepadło: ${l.map(x=>`${Math.round(x.q)} SCU ${x.n}`).join(', ')}`,v:0,b:S.bal??null,st:z.st,co:l,prev,auto:true};
+    bezLadunku(out,l,towar,c=>transakcje(db,dane.T||{},dane.C||{},true).some(e=>e.at>z.t&&nrm(e.n)===nrm(c)));
+  }
+  return out;
+}
+// okrążenie czekające na sprzedaż tego towaru wraca do zakupu, chyba że gracz handlował nim już po stracie
+function bezLadunku(out,l,towar,pozniej=()=>false){
+  const S=out['state/main']||{},c=S.hold>0&&S.step%2?towar(out,S):null,q=c?l.reduce((a,x)=>a+(nrm(x.n)===nrm(c)?x.q:0),0):0;
+  if(q&&!pozniej(c)){const h=Math.max(0,S.hold-q);out['state/main']={...S,hold:h,step:h?S.step:S.step-1}}
+}
+// Towar zdjęty z ładowni bez sprzedaży. l = pozycje z cargo() statku st; r: 'x' jedna pozycja, 'reset' wszystkie, 'kiosk' te, których kiosk nie pokazał.
+export function usunTowar(db,st,l,r,t,towar=()=>null){
+  if(!l.length)return null;
+  const S=db['state/main']||{},id=t.toString(36)+'u'+Math.random().toString(36).slice(2,5),prev={route:S.route??null,step:S.step??0,hold:S.hold??0,lapStart:S.lapStart??null,lapPL:S.lapPL??0};
+  const out={...db,['log/'+id]:{id,t,k:'strata',r,x:`Usunięte z cargo: ${l.map(x=>`${Math.round(x.q)} SCU ${x.n||'?'}`).join(', ')}`,v:0,b:S.bal??null,st,co:l.map(x=>({n:x.n??null,m:x.m??null,t:x.t??null,q:Math.round(x.q*100)/100,...(x.bs?{bs:1}:{}),...(x.nie?{nie:1}:{})})),prev,auto:true}};
+  bezLadunku(out,l,towar);return out;
+}
+// Cofa zdjęcie towaru; okrążenie wraca do sprzedaży, jeśli od tego czasu nic się w nim nie zmieniło.
+export function przywrocTowar(db,id){
+  const e=db['log/'+id];if(e?.k!=='strata')return null;
+  const out={...db},S=db['state/main']||{},p=e.prev||{};delete out['log/'+id];
+  if(p.hold>(S.hold||0)&&p.route===S.route&&!(S.step%2))out['state/main']={...S,hold:p.hold,step:p.step};return out;
+}
+// Porównuje ładownię statku st z ostatnią listą skrzyń z kiosku. Lista jest pewniejsza od tego, co gracz usunął ręcznie przed chwilą, więc takie wpisy cofa;
+// pozycje, których kiosk nie pokazał, usuwa, o ile wie, co jest w zamian. Bez aktualnej listy niczego nie zmienia.
+export function zKiosku(db,dane,skrz,st,stat,t,towar){
+  if(!skrz||(skrz.st?skrz.st!==st:st!==stat))return {db,kiedy:null};
+  let n=db;const cof=[];for(const e of utracone(db))if((e.r==='x'||e.r==='reset')&&e.st===st&&e.t>skrz.t&&e.co.some(x=>!x.nie)){n=przywrocTowar(n,e.id);cof.push(...e.co)}
+  const k=cargo(n,dane,skrz,null,stat).s[st];if(!k?.kiedy)return {db,kiedy:null};
+  const nz=k.l.filter(x=>!x.n).reduce((a,x)=>a+x.q,0),nie=nz?[]:k.l.filter(x=>x.nie);
+  const wroc=k.l.some(x=>!x.nie&&cof.some(c=>(c.n??null)===(x.n??null)))?1:0;
+  return {db:usunTowar(n,st,nie,'kiosk',t,towar)||n,kiedy:k.kiedy,wroc,zdjete:nie.map(x=>({n:x.n,q:x.q})),nz};
+}
 export function cargo(db,{T={},C={},P=[]}={},skrz=null,bez=null,stat=null){
   const L=[],naSt=e=>stat&&e.st&&e.st!=='?'?e.st:'',osobno={},tr=ustal(transakcje(db,T,C,true),P);let ost=0;
   const zdejmij=(n,q,k=[],L2=L)=>{const w=x=>{const i=k.indexOf(x.st);return i<0?9:i};for(const x of [...L2].sort((a,b)=>w(a)-w(b))){if(x.n!==n||!(q>0)||!(x.q>0))continue;const d=Math.min(q,x.q),r=1-d/x.q;x.q-=d;x.kw*=r;x.op*=r;q-=d}};
+  const zn=stat?utracone(db):[],ta=(x,c)=>x.n===c.n&&(x.m===c.m||x.t!=null&&x.t===c.t)&&(x.st==='')===!!c.bs;
+  const znik=t=>{while(zn.length&&zn[0].t<t){const z=zn.shift();for(const x of L)if(z.r?(x.st===z.st||x.st==='')&&z.co.some(c=>ta(x,c)):x.st===z.st)x.q=0}};
+  // ręczne usunięcie jest nowsze od listy z kiosku, więc z niej też znika; taka lista niczego już nie potwierdza
+  let edyt=false;if(stat&&skrz)for(const z of utracone(db).filter(z=>z.r&&z.t>skrz.t&&z.st===(skrz.st||stat))){
+    if(z.r==='reset'){skrz=null;break}
+    for(const c of z.co)if(!c.nie){edyt=true;const q=[...skrz.q];let i=q.findIndex(g=>Math.abs(g-c.q)<.01);if(i<0)i=q.findIndex(g=>g>c.q);if(i>=0){q[i]-=c.q;if(q[i]<.01)q.splice(i,1)}skrz={...skrz,q}}
+  }
   for(const e of tr){
-    const st=naSt(e);ost=e.at;osobno[st]=e.at;if(bez?.has(e.at+'-'+e.n+'-'+e.q))continue;
+    znik(e.at);const st=naSt(e);ost=e.at;osobno[st]=e.at;if(bez?.has(e.at+'-'+e.n+'-'+e.q))continue;
     if(!e.kup){zdejmij(e.n,e.q,[st,'',stat]);continue}
     const t=e.t[0]??null,m=t!=null?T[t].n:/nieznana$/.test(e.m)?null:e.m,x=L.find(x=>x.q>0&&x.n===e.n&&x.m===m&&x.st===st);
     if(x){x.q+=e.q;x.kw+=e.cena*e.q;x.op+=e.op;x.at=e.at}else L.push({n:e.n,c:e.c??null,t,m,q:e.q,kw:e.cena*e.q,op:e.op,at:e.at,st});
   }
+  znik(Infinity);
   const czysc=l=>l.map(({st,...x})=>st===''&&stat?{...x,bs:1}:x),wynik=(l,kiedy)=>({l:czysc(l),ile:l.reduce((a,x)=>a+(x.nie?0:x.q),0),kiedy});
   const zywe=L.filter(x=>x.q>1e-6);if(!stat)return wynik(...sprawdz(zywe,ost,skrz,''));
   const gr={[stat]:[]};for(const x of zywe)(gr[x.st||stat]??=[]).push(x);
   // lista z kiosku dotyczy jednego statku; gdy log go nie podał, pasuje tylko wtedy, gdy towar jest na jednym
   const pelne=Object.keys(gr).filter(k=>gr[k].length),lista=skrz?.st||(pelne.length>1?null:pelne[0]||stat),s={};if(skrz&&lista)gr[lista]??=[];
-  for(const k in gr)s[k]=wynik(...sprawdz(gr[k],Math.max(osobno[k]||0,k===stat&&osobno['']||0),k===lista?skrz:null,k));
+  for(const k in gr){const [l,kiedy]=sprawdz(gr[k],Math.max(osobno[k]||0,k===stat&&osobno['']||0),k===lista?skrz:null,k);s[k]=wynik(l,edyt&&k===lista?null:kiedy)}
   return {...s[stat],st:stat,s};
   function sprawdz(l,ost,skrz,st){
   // towar bez znanego statku nie psuje potwierdzenia: gdy lista ma tyle pozycji, co towar na pewno z tego statku, tamtego na nim nie ma
